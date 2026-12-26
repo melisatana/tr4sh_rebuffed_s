@@ -829,10 +829,10 @@ unsafe extern "C" fn robot_sideb_speen_smash_script(fighter: &mut L2CAgentBase) 
         macros::ATTACK(fighter, 0, 0, Hash40::new("top"), 0.7, 367, 65, 40, 0, 4.5, 0.0, 15.0, 12.0, Some(0.0), Some(5.0), Some(12.0), 0.2, 1.0, *ATTACK_SETOFF_KIND_THRU, *ATTACK_LR_CHECK_F, false, 0, 0.0, 5, false, false, false, false, true, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_rush"), *ATTACK_SOUND_LEVEL_S, *COLLISION_SOUND_ATTR_PUNCH, *ATTACK_REGION_BODY);
         macros::ATTACK(fighter, 1, 0, Hash40::new("top"), 0.7, 367, 70, 50, 0, 4.5, 0.0, 15.0, -8.0, Some(0.0), Some(5.0), Some(-8.0), 0.2, 1.0, *ATTACK_SETOFF_KIND_THRU, *ATTACK_LR_CHECK_F, false, 0, 0.0, 5, false, false, false, false, true, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_rush"), *ATTACK_SOUND_LEVEL_S, *COLLISION_SOUND_ATTR_PUNCH, *ATTACK_REGION_BODY);
     }
-    sv_animcmd::frame(fighter.lua_state_agent, 60.0);
-    if macros::is_excute(fighter) {
-        shield!(fighter, *MA_MSC_CMD_SHIELD_OFF, *COLLISION_KIND_REFLECTOR, *FIGHTER_ROBOT_REFLECTOR_KIND_ARMSPIN, *FIGHTER_REFLECTOR_GROUP_EXTEND);
-    }
+    //sv_animcmd::frame(fighter.lua_state_agent, 60.0);
+    //if macros::is_excute(fighter) {
+        //shield!(fighter, *MA_MSC_CMD_SHIELD_OFF, *COLLISION_KIND_REFLECTOR, *FIGHTER_ROBOT_REFLECTOR_KIND_ARMSPIN, *FIGHTER_REFLECTOR_GROUP_EXTEND);
+    //}
 }
 
 unsafe extern "C" fn robot_sideb_end_smash_script(fighter: &mut L2CAgentBase) {
@@ -846,6 +846,66 @@ unsafe extern "C" fn robot_sideb_end_smash_script(fighter: &mut L2CAgentBase) {
         MotionModule::set_rate(fighter.module_accessor, 1.2);
     }
 }
+
+unsafe extern "C" fn robot_upb_start_smash_script(fighter: &mut L2CAgentBase) {
+    sv_animcmd::frame(fighter.lua_state_agent, 3.0);
+    if macros::is_excute(fighter) {
+        macros::ATTACK(fighter, 0, 0, Hash40::new("top"), 2.0, 361, 20, 0, 20, 3.5, 0.0, -3.5, -8.0, Some(0.0), Some(-3.5), Some(8.0), 0.7, 0.0, *ATTACK_SETOFF_KIND_OFF, *ATTACK_LR_CHECK_POS, false, 0, 0.0, 10, false, false, true, true, true, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_fire"), *ATTACK_SOUND_LEVEL_S, *COLLISION_SOUND_ATTR_FIRE, *ATTACK_REGION_PUNCH);
+    }
+    sv_animcmd::frame(fighter.lua_state_agent, 5.0);
+    if macros::is_excute(fighter) {
+        WorkModule::on_flag(fighter.module_accessor, *FIGHTER_ROBOT_STATUS_BURNER_FLAG_TRANSFORM_COMP);
+    }
+}
+
+
+unsafe extern "C" fn robot_upb_rise_smash_script(fighter: &mut L2CAgentBase) {
+    if macros::is_excute(fighter) {
+        AttackModule::clear_all(fighter.module_accessor);
+    }
+    sv_animcmd::frame(fighter.lua_state_agent, 2.0);
+    if macros::is_excute(fighter) {
+        macros::ATTACK(fighter, 0, 0, Hash40::new("top"), 2.0, 361, 20, 0, 20, 3.5, 0.0, -3.5, -8.0, Some(0.0), Some(-3.5), Some(8.0), 0.7, 0.0, *ATTACK_SETOFF_KIND_OFF, *ATTACK_LR_CHECK_POS, false, 0, 0.0, 10, false, false, true, true, true, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_fire"), *ATTACK_SOUND_LEVEL_S, *COLLISION_SOUND_ATTR_FIRE, *ATTACK_REGION_PUNCH);
+    
+    }
+}
+
+
+unsafe extern "C" fn fs_hominglaser_fly(fighter: &mut L2CAgentBase) {
+    sv_animcmd::frame(fighter.lua_state_agent, 1.0);
+    if macros::is_excute(fighter) {
+        macros::ATTACK(fighter, 0, 0, Hash40::new("top"), 2.5, 361, 100, 0, 40, 3.5, 0.0, 0.0, 0.0, None, None, None, 1.5, 1.0, *ATTACK_SETOFF_KIND_OFF, *ATTACK_LR_CHECK_B, false, f32::NAN, 0.0, 0, false, false, false, false, false, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_elec"), *ATTACK_SOUND_LEVEL_S, *COLLISION_SOUND_ATTR_ROBOT_FINAL_HIT, *ATTACK_REGION_NONE);
+        AttackModule::set_final_finish_cut_in(fighter.module_accessor, 0, true, true, -1.0, false);
+    }
+    
+}
+
+
+unsafe extern "C" fn fs_mainlaser_fire(fighter: &mut L2CAgentBase) {
+    if macros::is_excute(fighter) {
+        macros::ATTACK(fighter, 0, 0, Hash40::new("top"), 1.5, 45, 45, 15, 0, 10.0, 0.0, 10.0, 0.0, Some(0.0), Some(0.0), Some(0.0), 0.5, 0.0, *ATTACK_SETOFF_KIND_OFF, *ATTACK_LR_CHECK_F, false, f32::NAN, 0.0, 5, false, false, false, false, false, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_normal"), *ATTACK_SOUND_LEVEL_M, *COLLISION_SOUND_ATTR_BOMB, *ATTACK_REGION_NONE);
+        AttackModule::set_final_finish_cut_in(fighter.module_accessor, 0, true, true, -1.0, false);
+    }
+}
+
+
+unsafe extern "C" fn fs_mainlaser_end(fighter: &mut L2CAgentBase) {
+    sv_animcmd::frame(fighter.lua_state_agent, 37.0);
+    if macros::is_excute(fighter) {
+        AttackModule::clear_all(fighter.module_accessor);
+    }
+    sv_animcmd::frame(fighter.lua_state_agent, 38.0);
+    if macros::is_excute(fighter) {
+        macros::ATTACK(fighter, 0, 0, Hash40::new("top"), 25.0, 60, 80, 0, 75, 28.0, 0.0, 15.0, 0.0, Some(0.0), Some(0.0), Some(0.0), 1.1, 0.5, *ATTACK_SETOFF_KIND_OFF, *ATTACK_LR_CHECK_F, false, f32::NAN, 0.0, 0, false, false, false, false, false, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_normal"), *ATTACK_SOUND_LEVEL_L, *COLLISION_SOUND_ATTR_BOMB, *ATTACK_REGION_NONE);
+        AttackModule::set_force_reaction(fighter.module_accessor, 0, true, false);
+        AttackModule::set_final_finish_cut_in(fighter.module_accessor, 0, true, true, -1.0, false);
+    }
+    sv_animcmd::frame(fighter.lua_state_agent, 78.0);
+    if macros::is_excute(fighter) {
+        AttackModule::clear_all(fighter.module_accessor);
+    }
+}
+
 
 pub fn install() {
     Agent::new("robot")
@@ -880,12 +940,24 @@ pub fn install() {
     .game_acmd("game_specials", robot_sideb_speen_smash_script, Low)
     .game_acmd("game_specialairs", robot_sideb_speen_smash_script, Low)
     .game_acmd("game_specialsend", robot_sideb_end_smash_script, Low)
-    .game_acmd("game_specialairsend", robot_sideb_end_smash_script, Low)    
+    .game_acmd("game_specialairsend", robot_sideb_end_smash_script, Low)
+    .game_acmd("game_specialhi", robot_upb_start_smash_script, Low)
+    .game_acmd("game_specialairhi", robot_upb_start_smash_script, Low)
+    .game_acmd("game_specialhirise", robot_upb_rise_smash_script, Low)
     .install();
 
     Agent::new("robot_beam")
     .game_acmd("game_fly", robo_beam_projectile, Low)
     .game_acmd("game_flymax", robo_beam_max_projectile, Low)
+    .install();
+
+    Agent::new("robot_hominglaser")
+    .game_acmd("game_fly", fs_hominglaser_fly, Low)
+    .install();
+
+    Agent::new("robot_mainlaser")
+    .game_acmd("game_fire", fs_mainlaser_fire, Low)
+    .game_acmd("game_end", fs_mainlaser_end, Low)
     .install();
 
 }

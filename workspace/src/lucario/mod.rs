@@ -3,12 +3,16 @@
 use smash::phx::Hash40;
 use smash::lib::lua_const::*;
 use smash::app::*;
+use smash::app;
 use smash::app::lua_bind::*;
 use smash::lua2cpp::{L2CFighterCommon, L2CAgentBase};
 use smashline::*;
 use smash_script::*;
 use crate::custom::global_fighter_frame;
 use smashline::Priority::*;
+use smash::hash40;
+use smash::phx::Vector3f;
+use smash::phx::Vector2f;
 
 // A Once-Per-Fighter-Frame that only applies to Lucario
 unsafe extern "C" fn lucario_frame(fighter: &mut L2CFighterCommon) {
@@ -31,6 +35,349 @@ unsafe extern "C" fn lucario_frame(fighter: &mut L2CFighterCommon) {
 
     }
 }
+
+//status shit
+
+unsafe extern "C" fn common_status_end(weapon: &mut L2CWeaponCommon) -> L2CValue {
+    return 0.into();
+}
+
+unsafe extern "C" fn riolu_specials_pre(fighter: &mut L2CFighterCommon) -> L2CValue {
+    StatusModule::init_settings(
+        fighter.module_accessor, 
+        smash::app::SituationKind(*SITUATION_KIND_NONE), 
+        *FIGHTER_KINETIC_TYPE_UNIQ, 
+        GROUND_CORRECT_KIND_KEEP.into(), 
+        app::GroundCliffCheckKind(*GROUND_CLIFF_CHECK_KIND_NONE), 
+        true, 
+        *FIGHTER_STATUS_WORK_KEEP_FLAG_NONE_FLAG,
+        *FIGHTER_STATUS_WORK_KEEP_FLAG_NONE_INT,
+        *FIGHTER_STATUS_WORK_KEEP_FLAG_NONE_FLOAT,
+        0
+    );
+    FighterStatusModuleImpl::set_fighter_status_data(
+        fighter.module_accessor,
+        false,
+        *FIGHTER_TREADED_KIND_NO_REAC,
+        false,
+        false,
+        false,
+        (*FIGHTER_LOG_MASK_FLAG_ATTACK_KIND_SPECIAL_S | *FIGHTER_LOG_MASK_FLAG_ACTION_CATEGORY_ATTACK | *FIGHTER_LOG_MASK_FLAG_ACTION_TRIGGER_ON) as u64,
+        *FIGHTER_STATUS_ATTR_START_TURN as u32,
+        *FIGHTER_POWER_UP_ATTACK_BIT_SPECIAL_S as u32,
+        0
+    );
+    return 0.into();
+}
+
+unsafe extern "C" fn riolu_specials_main(fighter: &mut L2CFighterCommon) -> L2CValue {
+    WorkModule::off_flag(fighter.module_accessor, *FIGHTER_LUCARIO_INSTANCE_WORK_ID_FLAG_MOT_INHERIT);
+    WorkModule::set_int64(fighter.module_accessor, (hash40("special_s") as i64).try_into().unwrap(), *FIGHTER_LUCARIO_INSTANCE_WORK_ID_INT_GROUND_MOT);
+    WorkModule::set_int64(fighter.module_accessor, (hash40("special_air_s") as i64).try_into().unwrap(), *FIGHTER_LUCARIO_INSTANCE_WORK_ID_INT_AIR_MOT);
+    PostureModule::set_stick_lr(fighter.module_accessor, 0.0);
+    PostureModule::update_rot_y_lr(fighter.module_accessor);
+    FUN_7100020e30(fighter);
+    fighter.sub_shift_status_main(L2CValue::Ptr(riolu_specials_main_loop as *const () as _))
+}
+
+unsafe extern "C" fn riolu_specials_main_loop(fighter: &mut L2CFighterCommon) -> L2CValue {
+    let situation_kind = fighter.global_table[0x16].get_i32();
+    let prev_situation_kind = fighter.global_table[0x17].get_i32();
+    if CancelModule::is_enable_cancel(fighter.module_accessor) {
+        if fighter.sub_wait_ground_check_common(false.into()).get_bool()
+        || fighter.sub_air_check_fall_common().get_bool() {
+            return 0.into();
+        }
+    }
+    if !MotionModule::is_end(fighter.module_accessor) {
+        if !StatusModule::is_changing(fighter.module_accessor) {
+            if prev_situation_kind != *SITUATION_KIND_GROUND {
+                if prev_situation_kind == *SITUATION_KIND_GROUND {
+                    return 0.into()
+                }
+                if situation_kind != *SITUATION_KIND_GROUND {
+                    return 0.into();
+                }
+            } else {
+                if situation_kind != *SITUATION_KIND_AIR {
+                    if prev_situation_kind == *SITUATION_KIND_GROUND {
+                        return 0.into()
+                    }
+                    if situation_kind != *SITUATION_KIND_GROUND {
+                        return 0.into();
+                    }
+                }
+            }
+            FUN_7100020e30(fighter);
+            return 0.into();
+        }
+    } else {
+        if situation_kind != *SITUATION_KIND_GROUND {
+            fighter.change_status(FIGHTER_STATUS_KIND_FALL.into(), false.into());
+        } else {
+            fighter.change_status(FIGHTER_STATUS_KIND_WAIT.into(), false.into());
+        }
+    }
+    return 0.into();
+}
+
+unsafe extern "C" fn FUN_7100020e30(fighter: &mut L2CFighterCommon) {
+    let situation_kind = fighter.global_table[0x16].get_i32();
+    if situation_kind != *SITUATION_KIND_GROUND {
+        FUN_71000189a0(fighter);
+        FUN_7100018700(fighter);
+        KineticModule::change_kinetic(fighter.module_accessor, *FIGHTER_KINETIC_TYPE_AIR_STOP);
+    } else {
+        FUN_7100018660(fighter);
+        FUN_71000183c0(fighter);
+        KineticModule::change_kinetic(fighter.module_accessor, *FIGHTER_KINETIC_TYPE_GROUND_STOP);
+    }
+}
+
+unsafe extern "C" fn FUN_71000189a0(fighter: &mut L2CFighterCommon) {
+    fighter.set_situation(SITUATION_KIND_AIR.into());
+    GroundModule::correct(fighter.module_accessor, GroundCorrectKind(*GROUND_CORRECT_KIND_AIR));
+}
+
+unsafe extern "C" fn FUN_7100018700(fighter: &mut L2CFighterCommon) {
+    let mot_inherit = WorkModule::is_flag(fighter.module_accessor, *FIGHTER_LUCARIO_INSTANCE_WORK_ID_FLAG_MOT_INHERIT);
+    let air_mot = WorkModule::get_int64(fighter.module_accessor, *FIGHTER_LUCARIO_INSTANCE_WORK_ID_INT_AIR_MOT);
+    if mot_inherit {
+        MotionModule::change_motion_inherit_frame_keep_rate(fighter.module_accessor, Hash40::new_raw(air_mot), -1.0, 1.0, 0.0);
+    } else {
+        MotionModule::change_motion(fighter.module_accessor, Hash40::new_raw(air_mot), 0.0, 1.0, false, 0.0, false, false);
+        WorkModule::on_flag(fighter.module_accessor, *FIGHTER_LUCARIO_INSTANCE_WORK_ID_FLAG_MOT_INHERIT);
+    }
+}
+
+unsafe extern "C" fn FUN_7100018660(fighter: &mut L2CFighterCommon) {
+    fighter.set_situation(SITUATION_KIND_GROUND.into());
+    GroundModule::correct(fighter.module_accessor, GroundCorrectKind(*GROUND_CORRECT_KIND_GROUND_CLIFF_STOP));
+}
+
+unsafe extern "C" fn FUN_71000183c0(fighter: &mut L2CFighterCommon) {
+    let mot_inherit = WorkModule::is_flag(fighter.module_accessor, *FIGHTER_LUCARIO_INSTANCE_WORK_ID_FLAG_MOT_INHERIT);
+    let ground_mot = WorkModule::get_int64(fighter.module_accessor, *FIGHTER_LUCARIO_INSTANCE_WORK_ID_INT_GROUND_MOT);
+    if mot_inherit {
+        MotionModule::change_motion_inherit_frame_keep_rate(fighter.module_accessor, Hash40::new_raw(ground_mot), -1.0, 1.0, 0.0);
+    } else {
+        MotionModule::change_motion(fighter.module_accessor, Hash40::new_raw(ground_mot), 0.0, 1.0, false, 0.0, false, false);
+        WorkModule::on_flag(fighter.module_accessor, *FIGHTER_LUCARIO_INSTANCE_WORK_ID_FLAG_MOT_INHERIT);
+    }
+}
+
+unsafe extern "C" fn riolu_specials_end(fighter: &mut L2CFighterCommon) -> L2CValue {
+    ArticleModule::remove_exist(fighter.module_accessor, *FIGHTER_LUCARIO_GENERATE_ARTICLE_QIGONG, ArticleOperationTarget(0));
+    return 0.into();
+}
+
+unsafe extern "C" fn riolu_specialsthrow_pre(fighter: &mut L2CFighterCommon) -> L2CValue {
+    StatusModule::init_settings(
+        fighter.module_accessor, 
+        smash::app::SituationKind(*SITUATION_KIND_NONE), 
+        *FIGHTER_KINETIC_TYPE_UNIQ, 
+        GROUND_CORRECT_KIND_KEEP.into(), 
+        app::GroundCliffCheckKind(*GROUND_CLIFF_CHECK_KIND_NONE), 
+        false, 
+        *FIGHTER_STATUS_WORK_KEEP_FLAG_NONE_FLAG,
+        *FIGHTER_STATUS_WORK_KEEP_FLAG_NONE_INT,
+        *FIGHTER_STATUS_WORK_KEEP_FLAG_NONE_FLOAT,
+        *FS_SUCCEEDS_KEEP_ATTACK_ABSOLUTE
+    );
+    FighterStatusModuleImpl::set_fighter_status_data(
+        fighter.module_accessor,
+        false,
+        *FIGHTER_TREADED_KIND_NO_REAC,
+        false,
+        true,
+        false,
+        (*FIGHTER_LOG_MASK_FLAG_ATTACK_KIND_SPECIAL_S | *FIGHTER_LOG_MASK_FLAG_ACTION_CATEGORY_ATTACK) as u64,
+        0,
+        *FIGHTER_POWER_UP_ATTACK_BIT_SPECIAL_S as u32,
+        0
+    );
+    return 0.into();
+}
+
+unsafe extern "C" fn riolu_specialsthrow_init(fighter: &mut L2CFighterCommon) -> L2CValue {
+    WorkModule::off_flag(fighter.module_accessor, *FIGHTER_LUCARIO_POWER_PUNCH_STATUS_WORK_ID_FLAG_REQUEST_THROW);
+    CatchModule::set_catch(fighter.module_accessor, 0x50000000);
+    let aurapower = WorkModule::get_float(fighter.module_accessor, *FIGHTER_LUCARIO_INSTANCE_WORK_ID_FLOAT_CURR_AURAPOWER);
+    let effect_scale = WorkModule::get_param_float(fighter.module_accessor, hash40("param_special_s"), hash40("effect_scale_mul"));
+    let aura_scale = aurapower * effect_scale;
+    WorkModule::set_float(fighter.module_accessor, aura_scale, *FIGHTER_LUCARIO_POWER_PUNCH_STATUS_WORK_ID_FLOAT_HAKKEI_NEAR_SCALE);
+    return 0.into();
+}
+
+unsafe extern "C" fn riolu_specialsthrow_main(fighter: &mut L2CFighterCommon) -> L2CValue {
+    WorkModule::off_flag(fighter.module_accessor, *FIGHTER_LUCARIO_INSTANCE_WORK_ID_FLAG_MOT_INHERIT);
+    WorkModule::set_int64(fighter.module_accessor, (hash40("special_s_throw") as i64).try_into().unwrap(), *FIGHTER_LUCARIO_INSTANCE_WORK_ID_INT_GROUND_MOT);
+    WorkModule::set_int64(fighter.module_accessor, (hash40("special_air_s_throw") as i64).try_into().unwrap(), *FIGHTER_LUCARIO_INSTANCE_WORK_ID_INT_AIR_MOT);
+    WorkModule::set_int(fighter.module_accessor, -1, *FIGHTER_LUCARIO_POWER_PUNCH_STATUS_WORK_ID_INT_FRAME);
+    FUN_710001fdd0(fighter);
+    if !StopModule::is_stop(fighter.module_accessor) {
+        /*if false {
+            WorkModule::inc_int(fighter.module_accessor, *FIGHTER_LUCARIO_POWER_PUNCH_STATUS_WORK_ID_INT_FRAME);
+        }*/
+        WorkModule::inc_int(fighter.module_accessor, *FIGHTER_LUCARIO_POWER_PUNCH_STATUS_WORK_ID_INT_FRAME);
+    } else {
+        return 0.into();
+    }
+    //fighter.global_table[SUB_STATUS].assign(&L2CValue::Ptr(FUN_710001fdd0 as *const () as _));
+    //fighter.global_table[SUB_STATUS].assign(&L2CValue::Ptr(riolu_specialsthrow_power_punch as *const () as _));
+    fighter.sub_shift_status_main(L2CValue::Ptr(riolu_specialsthrow_main_loop as *const () as _))
+}
+
+unsafe extern "C" fn riolu_specialsthrow_power_punch(fighter: &mut L2CFighterCommon, param_2: L2CValue) -> L2CValue {
+    if param_2.get_bool() {
+        WorkModule::inc_int(fighter.module_accessor, *FIGHTER_LUCARIO_POWER_PUNCH_STATUS_WORK_ID_INT_FRAME);
+    }
+    return 0.into();
+}
+
+extern "C" {
+    #[link_name = "\u{1}_ZN3app14LinkEventThrow13new_l2c_tableEv"]
+    fn new_event_table() -> L2CValue;
+
+    #[link_name = "\u{1}_ZN3app8lua_bind31LinkEvent__store_l2c_table_implEPKNS_9LinkEventE"]
+    fn store_event_table(event: *const app::LinkEvent) -> L2CValue;
+}
+
+unsafe extern "C" fn riolu_specialsthrow_main_loop(fighter: &mut L2CFighterCommon) -> L2CValue {
+    let situation_kind = fighter.global_table[0x16].get_i32();
+    let prev_situation_kind = fighter.global_table[0x17].get_i32();
+    if CancelModule::is_enable_cancel(fighter.module_accessor) {
+        if fighter.global_table[0x16] == SITUATION_KIND_GROUND && fighter.sub_wait_ground_check_common(false.into()).get_bool() {
+            return 0.into();
+        }
+        if fighter.global_table[0x16] == SITUATION_KIND_AIR && fighter.sub_air_check_fall_common().get_bool() {
+            return 0.into();
+        }
+    }
+    if !MotionModule::is_end(fighter.module_accessor) {
+        /*if situation_kind == *SITUATION_KIND_AIR {
+            if 1 <= WorkModule::get_int(fighter.module_accessor, *FIGHTER_LUCARIO_POWER_PUNCH_STATUS_WORK_ID_INT_FRAME) {
+                fighter.change_status(FIGHTER_STATUS_KIND_FALL_SPECIAL.into(), false.into());
+                return 0.into();
+            }
+        }*/
+        let critical = WorkModule::is_flag(fighter.module_accessor, *FIGHTER_LUCARIO_POWER_PUNCH_STATUS_WORK_ID_FLAG_CRITICAL_HIT);
+        if critical {
+            let curr_aurapower = WorkModule::get_float(fighter.module_accessor, *FIGHTER_LUCARIO_INSTANCE_WORK_ID_FLOAT_CURR_AURAPOWER);
+            let crit_aura = WorkModule::get_param_float(fighter.module_accessor, hash40("param_special_s"), hash40("critical_aura_power"));
+            if crit_aura <= curr_aurapower {
+                let mut pos = Vector3f { x: 0.0, y: 0.0, z: 0.0 }; //local_90
+                ModelModule::joint_global_position(fighter.module_accessor, Hash40::new("throw"), &mut pos, true);
+                let node_object_id = LinkModule::get_node_object_id(fighter.module_accessor, *LINK_NO_CAPTURE);
+                app::FighterUtil::request_critical_hit_cut_in_force(fighter.module_accessor, node_object_id as u32, &Vector2f{ x: pos.x, y: pos.y }, *FIGHTER_KIND_LUCARIO, Hash40::new("param_special_s"), *LINK_NO_NONE, true, 0, true);
+            }
+            WorkModule::off_flag(fighter.module_accessor, *FIGHTER_LUCARIO_POWER_PUNCH_STATUS_WORK_ID_FLAG_CRITICAL_HIT);
+        }
+        if !WorkModule::is_flag(fighter.module_accessor, *FIGHTER_LUCARIO_POWER_PUNCH_STATUS_WORK_ID_FLAG_THROW_DONE) 
+        && WorkModule::is_flag(fighter.module_accessor, *FIGHTER_LUCARIO_POWER_PUNCH_STATUS_WORK_ID_FLAG_REQUEST_THROW) {
+            let mut event = new_event_table();
+            //let mut event = LinkEventThrow__new_l2c_table();
+            event["link_event_kind_"].assign(&L2CValue::Hash40(Hash40::new("throw")));
+            let callable: extern "C" fn() -> *mut app::LinkEvent = std::mem::transmute(event["new_instance_lua_"].get_ptr());
+            let link_event = callable();
+            lua_bind::LinkEvent::load_from_l2c_table(link_event, &event);
+            LinkModule::send_event_nodes_struct(fighter.module_accessor, *LINK_NO_CAPTURE, link_event, 0);
+            let mem = std::slice::from_raw_parts(link_event as *const u64, 0x50 / 8);
+            event = store_event_table(link_event);
+            //event = lua_bind::LinkEvent::store_l2c_table(link_event);
+            let deleter: extern "C" fn(*mut app::LinkEvent) = std::mem::transmute(*((*(link_event as *const u64) + 0x8) as *const u64));
+            deleter(link_event);
+
+            let node_object_id = LinkModule::get_node_object_id(fighter.module_accessor, *LINK_NO_CAPTURE);
+            WorkModule::set_int(fighter.module_accessor, node_object_id as i32, *FIGHTER_STATUS_THROW_WORK_INT_TARGET_OBJECT);
+            WorkModule::set_int(fighter.module_accessor, event["hit_group_"].get_i32(), *FIGHTER_STATUS_THROW_WORK_INT_TARGET_HIT_GROUP);
+            //WorkModule::set_int(fighter.module_accessor, event[0xa5f8ae909].get_i32(), *FIGHTER_STATUS_THROW_WORK_INT_TARGET_HIT_GROUP);
+            WorkModule::set_int(fighter.module_accessor, event["hit_no_"].get_i32(), *FIGHTER_STATUS_THROW_WORK_INT_TARGET_HIT_NO);
+            //WorkModule::set_int(fighter.module_accessor, event[0x7ce0a07b2].get_i32(), *FIGHTER_STATUS_THROW_WORK_INT_TARGET_HIT_NO);
+            WorkModule::set_float(fighter.module_accessor, event["motion_rate_"].get_f32(), *FIGHTER_STATUS_THROW_WORK_FLOAT_MOTION_RATE);
+            //WorkModule::set_float(fighter.module_accessor, event[0xc9ed2d425].get_f32(), *FIGHTER_STATUS_THROW_WORK_FLOAT_MOTION_RATE);
+            WorkModule::on_flag(fighter.module_accessor, *FIGHTER_LUCARIO_POWER_PUNCH_STATUS_WORK_ID_FLAG_THROW_DONE);
+        }
+        if !StatusModule::is_changing(fighter.module_accessor) 
+        && ((fighter.global_table[0x17] == SITUATION_KIND_GROUND && fighter.global_table[0x16] == SITUATION_KIND_AIR) 
+        || (fighter.global_table[0x17] != SITUATION_KIND_GROUND && fighter.global_table[0x16] == SITUATION_KIND_GROUND)) {
+            if fighter.global_table[0x16] == SITUATION_KIND_GROUND {
+                WorkModule::set_int64(fighter.module_accessor, (hash40("special_s_throw") as i64).try_into().unwrap(), *FIGHTER_LUCARIO_INSTANCE_WORK_ID_INT_GROUND_MOT);
+            } else {
+                WorkModule::set_int64(fighter.module_accessor, (hash40("special_air_s_throw") as i64).try_into().unwrap(), *FIGHTER_LUCARIO_INSTANCE_WORK_ID_INT_AIR_MOT);
+            }
+            /*if prev_situation_kind != *SITUATION_KIND_GROUND {
+               if prev_situation_kind == *SITUATION_KIND_GROUND {
+                    // goto LAB_7100020a9c;
+                }
+                if situation_kind != *SITUATION_KIND_GROUND {
+                    return 0.into();
+                }
+            } else {
+                if situation_kind != *SITUATION_KIND_AIR {
+                    // goto LAB_7100020a64;
+                }
+            }*/
+            FUN_710001fdd0(fighter);
+            //return 0.into();
+        }
+    } else {
+        /*if situation_kind != *SITUATION_KIND_GROUND {
+            // goto LAB_7100020158;
+        }
+        fighter.change_status(FIGHTER_STATUS_KIND_WAIT.into(), false.into());*/
+        if situation_kind != *SITUATION_KIND_GROUND {
+            fighter.change_status(FIGHTER_STATUS_KIND_FALL.into(), false.into());
+        } else {
+            fighter.change_status(FIGHTER_STATUS_KIND_WAIT.into(), false.into());
+        }
+    }
+    return 0.into();
+}
+
+unsafe extern "C" fn FUN_710001fdd0(fighter: &mut L2CFighterCommon) {
+    let situation_kind = fighter.global_table[0x16].get_i32();
+    if situation_kind != *SITUATION_KIND_GROUND {
+        FUN_71000189a0(fighter);
+        FUN_7100018700(fighter);
+        KineticModule::change_kinetic(fighter.module_accessor, *FIGHTER_KINETIC_TYPE_AIR_STOP);
+        //KineticModule::change_kinetic(fighter.module_accessor, *FIGHTER_KINETIC_TYPE_AIR_BRAKE);
+        //KineticModule::change_kinetic(fighter.module_accessor, *FIGHTER_KINETIC_TYPE_GROUND_STOP);
+        //KineticModule::suspend_energy(fighter.module_accessor, *FIGHTER_KINETIC_ENERGY_ID_GRAVITY);
+        //KineticModule::unable_energy(fighter.module_accessor, *FIGHTER_KINETIC_ENERGY_ID_GRAVITY);
+        /*KineticModule::suspend_energy_all(fighter.module_accessor);
+        KineticModule::clear_speed_all(fighter.module_accessor);*/
+    } else {
+        FUN_7100018660(fighter);
+        FUN_71000183c0(fighter);
+        KineticModule::change_kinetic(fighter.module_accessor, *FIGHTER_KINETIC_TYPE_GROUND_STOP);
+    }
+}
+
+unsafe extern "C" fn riolu_specialsthrow_check_dmg(fighter: &mut L2CFighterCommon, param2: &L2CValue) -> L2CValue {
+    let mut return_value = 0;
+    if WorkModule::is_flag(fighter.module_accessor, *FIGHTER_LUCARIO_POWER_PUNCH_STATUS_WORK_ID_FLAG_THROW_DONE) {
+        return_value = 0;
+    } else {
+        return_value = CatchModule::check_damage(fighter.module_accessor);
+    }
+    return return_value.into();
+}
+
+unsafe extern "C" fn riolu_specialsthrow_end(fighter: &mut L2CFighterCommon) -> L2CValue {
+    CatchModule::catch_cut(fighter.module_accessor, false, false);
+    //KineticModule::enable_energy(fighter.module_accessor, *FIGHTER_KINETIC_ENERGY_ID_GRAVITY);
+    return 0.into();
+}
+
+
+
+
+
+
+
+
+
 
 unsafe extern "C" fn lucario_jab_smash_script(fighter: &mut L2CAgentBase) {
     sv_animcmd::frame(fighter.lua_state_agent, 1.0);
@@ -766,7 +1113,7 @@ unsafe extern "C" fn lucario_fthrow_smash_script(fighter: &mut L2CAgentBase) {
 unsafe extern "C" fn lucario_bthrow_smash_script(fighter: &mut L2CAgentBase) {
     if macros::is_excute(fighter) {
         WorkModule::on_flag(fighter.module_accessor, *FIGHTER_LUCARIO_INSTANCE_WORK_ID_FLAG_FORCE_AURAPOWER_ATTACK_POWER_MUL);
-        macros::ATTACK_ABS(fighter, *FIGHTER_ATTACK_ABSOLUTE_KIND_THROW, 0, 7.3, 62, 60, 0, 55, 0.0, 1.0, *ATTACK_LR_CHECK_F, 0.0, true, Hash40::new("collision_attr_normal"), *ATTACK_SOUND_LEVEL_S, *COLLISION_SOUND_ATTR_NONE, *ATTACK_REGION_THROW);
+        macros::ATTACK_ABS(fighter, *FIGHTER_ATTACK_ABSOLUTE_KIND_THROW, 0, 7.3, 62, 73, 0, 55, 0.0, 1.0, *ATTACK_LR_CHECK_F, 0.0, true, Hash40::new("collision_attr_normal"), *ATTACK_SOUND_LEVEL_S, *COLLISION_SOUND_ATTR_NONE, *ATTACK_REGION_THROW);
         macros::ATTACK_ABS(fighter, *FIGHTER_ATTACK_ABSOLUTE_KIND_CATCH, 0, 3.0, 361, 100, 0, 60, 0.0, 1.0, *ATTACK_LR_CHECK_F, 0.0, true, Hash40::new("collision_attr_normal"), *ATTACK_SOUND_LEVEL_S, *COLLISION_SOUND_ATTR_NONE, *ATTACK_REGION_THROW);
     }
     sv_animcmd::frame(fighter.lua_state_agent, 13.0);
@@ -781,7 +1128,7 @@ unsafe extern "C" fn lucario_bthrow_smash_script(fighter: &mut L2CAgentBase) {
         PostureModule::reverse_lr(fighter.module_accessor);
         macros::ATK_HIT_ABS(fighter, *FIGHTER_ATTACK_ABSOLUTE_KIND_THROW, Hash40::new("throw"), WorkModule::get_int64(fighter.module_accessor,*FIGHTER_STATUS_THROW_WORK_INT_TARGET_OBJECT), WorkModule::get_int64(fighter.module_accessor,*FIGHTER_STATUS_THROW_WORK_INT_TARGET_HIT_GROUP), WorkModule::get_int64(fighter.module_accessor,*FIGHTER_STATUS_THROW_WORK_INT_TARGET_HIT_NO));
     }
-    sv_animcmd::frame(fighter.lua_state_agent, 20.0);
+    sv_animcmd::frame(fighter.lua_state_agent, 23.0);
     if macros::is_excute(fighter) {
         CancelModule::enable_cancel(fighter.module_accessor);
     }
@@ -875,9 +1222,13 @@ unsafe extern "C" fn lucario_sideb_smash_script(fighter: &mut L2CAgentBase) {
     sv_animcmd::frame(fighter.lua_state_agent, 17.0);
     if macros::is_excute(fighter) {
         macros::EFFECT_FOLLOW(fighter, Hash40::new("lucario_appeal_hadou"), Hash40::new("top"), 0, 8, 75, 0, 90, 0, 1.25, true);
-        macros::CATCH(fighter, 0, Hash40::new("top"), 6.2, 0.0, 8.0, 75.0, None, None, None, *FIGHTER_STATUS_KIND_CAPTURE_PULLED, *COLLISION_SITUATION_MASK_GA);
+        macros::CATCH(fighter, 0, Hash40::new("top"), 6.2, 0.0, 8.0, 80.0, None, None, None, *FIGHTER_STATUS_KIND_CAPTURE_PULLED, *COLLISION_SITUATION_MASK_GA);
     }
     sv_animcmd::wait(fighter.lua_state_agent, 4.0);
+    if macros::is_excute(fighter) {
+        GrabModule::clear_all(fighter.module_accessor);
+    }
+    sv_animcmd::wait(fighter.lua_state_agent, 1.0);
     if macros::is_excute(fighter) {
         GrabModule::clear_all(fighter.module_accessor);
     }
@@ -902,6 +1253,28 @@ unsafe extern "C" fn lucario_sideb_air_smash_script(fighter: &mut L2CAgentBase) 
     if macros::is_excute(fighter) {
         macros::FT_MOTION_RATE(fighter, 0.833333333);
         damage!(fighter, *MA_MSC_DAMAGE_DAMAGE_NO_REACTION, *DAMAGE_NO_REACTION_MODE_DAMAGE_POWER, 11.0);
+    }
+     sv_animcmd::frame(fighter.lua_state_agent, 9.0);
+    if macros::is_excute(fighter) {
+        macros::CATCH(fighter, 0, Hash40::new("top"), 4.5, 0.0, 6.0, 7.4, Some(0.0), Some(6.0), Some(1.0), *FIGHTER_STATUS_KIND_CAPTURE_PULLED, *COLLISION_SITUATION_MASK_GA);
+    }
+    sv_animcmd::wait(fighter.lua_state_agent, 6.0);
+    if macros::is_excute(fighter) {
+        GrabModule::clear_all(fighter.module_accessor);
+        GrabModule::set_rebound(fighter.module_accessor, false);
+    }
+    sv_animcmd::frame(fighter.lua_state_agent, 17.0);
+    if macros::is_excute(fighter) {
+        macros::EFFECT_FOLLOW(fighter, Hash40::new("lucario_appeal_hadou"), Hash40::new("top"), 0, 8, 75, 0, 90, 0, 1.25, true);
+        macros::CATCH(fighter, 0, Hash40::new("top"), 6.2, 0.0, 8.0, 80.0, None, None, None, *FIGHTER_STATUS_KIND_CAPTURE_PULLED, *COLLISION_SITUATION_MASK_GA);
+    }
+    sv_animcmd::wait(fighter.lua_state_agent, 4.0);
+    if macros::is_excute(fighter) {
+        GrabModule::clear_all(fighter.module_accessor);
+    }
+    sv_animcmd::wait(fighter.lua_state_agent, 1.0);
+    if macros::is_excute(fighter) {
+        GrabModule::clear_all(fighter.module_accessor);
     }
     sv_animcmd::frame(fighter.lua_state_agent, 23.0);
     if macros::is_excute(fighter) {
@@ -1015,6 +1388,14 @@ unsafe extern "C" fn lucario_sidetaunt_effect_script(fighter: &mut L2CAgentBase)
 pub fn install() {
     Agent::new("lucario")
     .on_line(Main, lucario_frame) //opff
+    .status(Pre, *FIGHTER_STATUS_KIND_SPECIAL_S, riolu_specials_pre)
+    .status(Main, *FIGHTER_STATUS_KIND_SPECIAL_S, riolu_specials_main)
+    .status(End, *FIGHTER_STATUS_KIND_SPECIAL_S, riolu_specials_end)
+    .status(Pre, *FIGHTER_LUCARIO_STATUS_KIND_SPECIAL_S_THROW, riolu_specialsthrow_pre)
+    .status(Init, *FIGHTER_LUCARIO_STATUS_KIND_SPECIAL_S_THROW, riolu_specialsthrow_init)
+    .status(Main, *FIGHTER_LUCARIO_STATUS_KIND_SPECIAL_S_THROW, riolu_specialsthrow_main)
+    .status(CheckDamage, *FIGHTER_LUCARIO_STATUS_KIND_SPECIAL_S_THROW, riolu_specialsthrow_check_dmg)
+    .status(End, *FIGHTER_LUCARIO_STATUS_KIND_SPECIAL_S_THROW, riolu_specialsthrow_end)
     .game_acmd("game_attack11", lucario_jab_smash_script, Low)
     .game_acmd("game_attack12", lucario_jab2_smash_script, Low)
     .game_acmd("game_attack13", lucario_jab3_smash_script, Low)

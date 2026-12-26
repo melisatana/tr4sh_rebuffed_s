@@ -9,6 +9,9 @@ use smashline::*;
 use smash_script::*;
 use crate::custom::global_fighter_frame;
 use smashline::Priority::*;
+use smash::hash40;
+use smash::app;
+
 
 //static mut PALUTENA_DOWNB_CANACTIVATE: [bool; 8] = [false; 8];
 static mut PALUTENA_SMASH_FULLCHARGE: [bool; 8] = [false; 8];
@@ -18,6 +21,10 @@ static mut PALUTENA_DASHATTACK_FUNNY_SHIELD_GRAPHIC : [i32; 8] = [0; 8];
 
 //static mut PALUTENA_DASHATTACK_FUNNY_SHIELD_IS_HIT : [bool; 8] = [false; 8];
 //static mut PALUTENA_DASHATTACK_FUNNY_SHIELD_TIMER : [i32; 8] = [0; 8];
+
+
+pub const FIGHTER_PALUTENA_STATUS_SPECIAL_HI_JUMP_WORK_INT_RECOVER_GRAVITY_COUNTER: i32 = 0x11000015;
+
 
 
 // A Once-Per-Fighter-Frame that only applies to Palutena
@@ -53,23 +60,224 @@ unsafe extern "C" fn palutena_frame(fighter: &mut L2CFighterCommon) {
             crate::custom::fastfall_helper(fighter);
         }
 
-        /*if PALUTENA_DOWNB_CANACTIVATE[entry_id] {
-            if MotionModule::motion_kind(fighter.module_accessor) == hash40("special_lw_l") || MotionModule::motion_kind(fighter.module_accessor) == hash40("special_lw_r") || MotionModule::motion_kind(fighter.module_accessor) == hash40("special_air_lw_l") || MotionModule::motion_kind(fighter.module_accessor) == hash40("special_air_lw_r") {
-                if ControlModule::check_button_trigger(fighter.module_accessor, *CONTROL_PAD_BUTTON_GUARD) {
-                    StatusModule::change_status_request_from_script(fighter.module_accessor, *FIGHTER_PALUTENA_STATUS_KIND_SPECIAL_LW_REFLECT, false);
-                    /*if StatusModule::situation_kind(fighter.module_accessor) == SITUATION_KIND_AIR { 
-                        MotionModule::change_motion(fighter.module_accessor, Hash40::new("special_air_lw_reflect"), 0.0, 0.0, false, 0.0, false, false);
-                    }
-                    else {
-                        MotionModule::change_motion(fighter.module_accessor, Hash40::new("special_lw_reflect"), 0.0, 0.0, false, 0.0, false, false);
-                    }*/
-                }
-            }
-        }*/
+        if status == *FIGHTER_STATUS_KIND_SPECIAL_HI {
+            crate::custom::fastfall_helper(fighter);
+        }
+
 
 
     }
 }
+
+
+//Status Shit
+
+unsafe extern "C" fn palutena_specialhi_pre(fighter: &mut L2CFighterCommon) -> L2CValue {
+    StatusModule::init_settings(
+        fighter.module_accessor,
+        app::SituationKind(*SITUATION_KIND_NONE),
+        *FIGHTER_KINETIC_TYPE_UNIQ,
+        GROUND_CORRECT_KIND_KEEP.into(),
+        smash::app::GroundCliffCheckKind(*GROUND_CLIFF_CHECK_KIND_ON_DROP_BOTH_SIDES), //smash::app::GroundCliffCheckKind(*GROUND_CLIFF_CHECK_KIND_NONE),
+        true,
+        *FIGHTER_STATUS_WORK_KEEP_FLAG_NONE_FLAG,
+        *FIGHTER_STATUS_WORK_KEEP_FLAG_NONE_INT,
+        *FIGHTER_STATUS_WORK_KEEP_FLAG_NONE_FLOAT,
+        0
+    );
+    FighterStatusModuleImpl::set_fighter_status_data(
+        fighter.module_accessor,
+        false, 
+        *FIGHTER_TREADED_KIND_NO_REAC,  
+        false, 
+        false, 
+        false, 
+        (*FIGHTER_LOG_MASK_FLAG_ATTACK_KIND_SPECIAL_HI | *FIGHTER_LOG_MASK_FLAG_ACTION_CATEGORY_ATTACK | *FIGHTER_LOG_MASK_FLAG_ACTION_TRIGGER_ON) as u64,
+        *FIGHTER_STATUS_ATTR_START_TURN as u32,
+        *FIGHTER_POWER_UP_ATTACK_BIT_SPECIAL_HI as u32,
+        0
+    );
+    return 0.into();
+}
+
+unsafe extern "C" fn palutena_specialhi_main(fighter: &mut L2CFighterCommon) -> L2CValue { //Others
+    let situation_kind = fighter.global_table[0x16].get_i32();
+    fighter.sub_change_motion_by_situation(Hash40::new("special_hi").into(), Hash40::new("special_air_hi").into(), false.into());
+    fighter.sub_set_special_start_common_kinetic_setting(Hash40::new("param_special_hi").into());
+    
+    let landing_frame = 10;
+    WorkModule::set_float(fighter.module_accessor, landing_frame as f32, *FIGHTER_INSTANCE_WORK_ID_FLOAT_LANDING_FRAME);
+    GroundModule::select_cliff_hangdata(fighter.module_accessor, *FIGHTER_CLIFF_HANG_DATA_DEFAULT as u32);
+    fighter.sub_shift_status_main(L2CValue::Ptr(palutena_specialhi_main_loop as *const () as _))
+}
+
+unsafe extern "C" fn palutena_specialhi_main_loop(fighter: &mut L2CFighterCommon) -> L2CValue { //Others
+    let situation_kind = fighter.global_table[0x16].get_i32();
+    let prev_situation_kind = fighter.global_table[0x17].get_i32();
+    let cmd_cat1 = fighter.global_table[0x20].get_i32();
+    if fighter.sub_transition_group_check_air_cliff().get_bool() {
+        return 1.into();
+    }
+    if WorkModule::is_flag(fighter.module_accessor, *FIGHTER_PALUTENA_STATUS_SPECIAL_HI_FLAG_START) {
+        WorkModule::off_flag(fighter.module_accessor, *FIGHTER_PALUTENA_STATUS_SPECIAL_HI_FLAG_START);
+        GroundModule::correct(fighter.module_accessor, smash::app::GroundCorrectKind(*GROUND_CORRECT_KIND_AIR));
+        KineticModule::change_kinetic(fighter.module_accessor, *FIGHTER_KINETIC_TYPE_AIR_STOP);
+        fighter.clear_lua_stack();
+        lua_args!(fighter, FIGHTER_KINETIC_ENERGY_ID_STOP);
+        sv_kinetic_energy::unable(fighter.lua_state_agent);
+        
+        let speed_x = KineticModule::get_sum_speed_x(fighter.module_accessor, *KINETIC_ENERGY_RESERVE_ATTRIBUTE_MAIN);
+        let jump_accel_x_add = 0.4; //WorkModule::get_param_float(fighter.module_accessor, hash40("param_special_hi"), hash40("jump_accel_x_add"));
+        let jump_speed_x_mul = 0.9; //WorkModule::get_param_float(fighter.module_accessor, hash40("param_special_hi"), hash40("jump_speed_x_mul"));
+        let mut air_speed_x_stable = WorkModule::get_param_float(fighter.module_accessor, hash40("air_speed_x_stable"), 0);
+        air_speed_x_stable *= jump_speed_x_mul;
+        KineticModule::enable_energy(fighter.module_accessor, *FIGHTER_KINETIC_ENERGY_ID_CONTROL);
+        sv_kinetic_energy!(
+            reset_energy, 
+            fighter, 
+            FIGHTER_KINETIC_ENERGY_ID_CONTROL, 
+            ENERGY_CONTROLLER_RESET_TYPE_FALL_ADJUST, 
+            0.0, 
+            0.0, 
+            0.0, 
+            0.0, 
+            0.0
+        );
+
+        sv_kinetic_energy!(
+            set_speed, 
+            fighter, 
+            FIGHTER_KINETIC_ENERGY_ID_CONTROL, 
+            speed_x, 
+            0.0
+        );
+
+        sv_kinetic_energy!(
+            set_brake, 
+            fighter, 
+            FIGHTER_KINETIC_ENERGY_ID_CONTROL, 
+            0.0, 
+            0.0
+        );
+
+        sv_kinetic_energy!(
+            set_stable_speed, 
+            fighter, 
+            FIGHTER_KINETIC_ENERGY_ID_CONTROL, 
+            air_speed_x_stable, 
+            0.0
+        );
+
+        sv_kinetic_energy!(
+            set_limit_speed, 
+            fighter, 
+            FIGHTER_KINETIC_ENERGY_ID_CONTROL, 
+            air_speed_x_stable, 
+            0.0
+        );
+
+        sv_kinetic_energy!(
+            controller_set_accel_x_mul, 
+            fighter,
+            0.0//50.0
+        );
+
+        sv_kinetic_energy!(
+            controller_set_accel_x_add, 
+            fighter,
+            jump_accel_x_add//50.0
+        );
+        
+        /*fighter.clear_lua_stack();
+        lua_args!(fighter, FIGHTER_KINETIC_ENERGY_ID_STOP);
+        sv_kinetic_energy::enable(fighter.lua_state_agent);*/
+
+        let mut jump_distance = 55.0; //WorkModule::get_param_float(fighter.module_accessor, hash40("param_special_hi"), hash40("jump_distance"));
+        if situation_kind == *SITUATION_KIND_AIR {
+            let jump_distance_mul = 0.8; //WorkModule::get_param_float(fighter.module_accessor, hash40("param_special_hi"), hash40("jump_distance_mul"));
+            jump_distance *= jump_distance_mul;
+        }
+        //let jump_accel_y = 0.04; //WorkModule::get_param_float(fighter.module_accessor, hash40("param_special_hi"), hash40("jump_accel_y"));
+        let jump_accel_y = 0.13;
+        let jump_speed_y = KineticUtility::get_jump_speed_y(jump_distance, jump_accel_y + 0.05);
+        //let jump_speed_y = KineticUtility::get_jump_speed_y(jump_distance, 0.1);
+        sv_kinetic_energy!(
+            reset_energy, 
+            fighter, 
+            FIGHTER_KINETIC_ENERGY_ID_GRAVITY, 
+            ENERGY_GRAVITY_RESET_TYPE_GRAVITY, 
+            0.0, 
+            0.0, 
+            0.0, 
+            0.0, 
+            0.0
+        );
+        
+        sv_kinetic_energy!(
+            set_speed, 
+            fighter, 
+            FIGHTER_KINETIC_ENERGY_ID_GRAVITY,
+            jump_speed_y
+        );
+        
+        sv_kinetic_energy!(
+            set_limit_speed, 
+            fighter, 
+            FIGHTER_KINETIC_ENERGY_ID_GRAVITY,
+            jump_speed_y
+        );
+        
+        sv_kinetic_energy!(
+            set_accel, 
+            fighter, 
+            FIGHTER_KINETIC_ENERGY_ID_GRAVITY,
+            -jump_accel_y
+        );
+    }
+    if StatusModule::is_changing(fighter.module_accessor) || StatusModule::is_situation_changed(fighter.module_accessor) {
+        if situation_kind != *SITUATION_KIND_GROUND {
+            GroundModule::correct(fighter.module_accessor, GroundCorrectKind(*GROUND_CORRECT_KIND_AIR));
+            KineticModule::change_kinetic(fighter.module_accessor, *FIGHTER_KINETIC_TYPE_MOTION_AIR);
+        } else {
+            GroundModule::correct(fighter.module_accessor, GroundCorrectKind(*GROUND_CORRECT_KIND_GROUND_CLIFF_STOP));
+            KineticModule::change_kinetic(fighter.module_accessor, *FIGHTER_KINETIC_TYPE_MOTION);
+        }
+    }
+    if MotionModule::is_end(fighter.module_accessor) {
+        if situation_kind != *SITUATION_KIND_GROUND {
+            if situation_kind != *SITUATION_KIND_AIR {
+                return 0.into();
+            }
+            fighter.change_status(FIGHTER_STATUS_KIND_FALL_SPECIAL.into(), false.into());
+        } 
+        else {
+            fighter.change_status(FIGHTER_STATUS_KIND_LANDING_FALL_SPECIAL.into(), false.into());
+        }
+    }
+    else {
+        if situation_kind == *SITUATION_KIND_GROUND {
+            if prev_situation_kind == *SITUATION_KIND_AIR {
+                fighter.change_status(FIGHTER_STATUS_KIND_LANDING_FALL_SPECIAL.into(), false.into());
+            }
+        }
+    }
+    
+    return 0.into();
+}
+
+unsafe extern "C" fn palutena_specialhi_end(fighter: &mut L2CFighterCommon) -> L2CValue { //Others
+    let status_kind = fighter.global_table[0xb].get_i32();
+    GroundModule::select_cliff_hangdata(fighter.module_accessor, *FIGHTER_CLIFF_HANG_DATA_DEFAULT as u32);
+    if status_kind == *FIGHTER_STATUS_KIND_FALL_SPECIAL {
+        let fall_accel_x_mul = 1.0; //WorkModule::get_param_float(fighter.module_accessor, hash40("param_special_hi"), hash40("fall_special_accel_x_mul"));
+        let fall_max_speed_x_mul = 0.9; //WorkModule::get_param_float(fighter.module_accessor, hash40("param_special_hi"), hash40("fall_special_max_speed_x_mul"));
+        WorkModule::set_float(fighter.module_accessor, fall_accel_x_mul, *FIGHTER_INSTANCE_WORK_ID_FLOAT_MUL_FALL_X_ACCEL);
+        WorkModule::set_float(fighter.module_accessor, fall_max_speed_x_mul, *FIGHTER_INSTANCE_WORK_ID_FLOAT_FALL_X_MAX_MUL);
+    }
+    return 0.into();
+}
+
+
 
 unsafe extern "C" fn palutena_jab_smash_script(fighter: &mut L2CAgentBase) {
     sv_animcmd::frame(fighter.lua_state_agent, 1.0);
@@ -374,7 +582,7 @@ unsafe extern "C" fn palutena_fsmash_smash_script(fighter: &mut L2CAgentBase) {
     }
     sv_animcmd::frame(fighter.lua_state_agent, 18.0);
     if macros::is_excute(fighter) {
-        macros::ATTACK(fighter, 1, 1, Hash40::new("top"), 17.3, 361, 102, 0, 40, 5.6, 0.0, 11.0, 6.0, Some(0.0), Some(7.0), Some(22.5), 1.0, 1.0, *ATTACK_SETOFF_KIND_OFF, *ATTACK_LR_CHECK_F, false, 1, 0.0, 0, false, false, false, false, true, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_cutup"), *ATTACK_SOUND_LEVEL_L, *COLLISION_SOUND_ATTR_KICK, *ATTACK_REGION_BODY);
+        macros::ATTACK(fighter, 1, 1, Hash40::new("top"), 19.0, 361, 100, 0, 40, 5.6, 0.0, 11.0, 6.0, Some(0.0), Some(7.0), Some(22.5), 1.0, 1.0, *ATTACK_SETOFF_KIND_OFF, *ATTACK_LR_CHECK_F, false, 1, 0.0, 0, false, false, false, false, true, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_cutup"), *ATTACK_SOUND_LEVEL_L, *COLLISION_SOUND_ATTR_KICK, *ATTACK_REGION_BODY);
     }
     sv_animcmd::frame(fighter.lua_state_agent, 21.0);
     if macros::is_excute(fighter) {
@@ -578,12 +786,12 @@ unsafe extern "C" fn palutena_nair_smash_script(fighter: &mut L2CAgentBase) {
     if macros::is_excute(fighter) {
         WorkModule::on_flag(fighter.module_accessor, *FIGHTER_STATUS_ATTACK_AIR_FLAG_ENABLE_LANDING);
         MotionModule::set_rate(fighter.module_accessor, 1.25);
-        macros::ATTACK(fighter, 2, 0, Hash40::new("stick"), 1.3, 367, 95, 0, 32, 4.5, 0.0, 6.0, 0.0, None, None, None, 0.5, 0.5, *ATTACK_SETOFF_KIND_THRU, *ATTACK_LR_CHECK_POS, false, 0.5, 0.0, 4, false, false, false, false, true, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_normal"), *ATTACK_SOUND_LEVEL_S, *COLLISION_SOUND_ATTR_KICK, *ATTACK_REGION_MAGIC);
-        macros::ATTACK(fighter, 1, 0, Hash40::new("stick"), 1.3, 367, 95, 0, 32, 4.5, 0.0, -6.0, 0.0, None, None, None, 0.5, 0.5, *ATTACK_SETOFF_KIND_THRU, *ATTACK_LR_CHECK_POS, false, 0.5, 0.0, 4, false, false, false, false, true, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_normal"), *ATTACK_SOUND_LEVEL_S, *COLLISION_SOUND_ATTR_KICK, *ATTACK_REGION_MAGIC);
-        macros::ATTACK(fighter, 0, 0, Hash40::new("stick"), 1.3, 367, 95, 0, 32, 4.5, 0.0, 0.0, 0.0, None, None, None, 0.5, 0.5, *ATTACK_SETOFF_KIND_THRU, *ATTACK_LR_CHECK_POS, false, 0.5, 0.0, 4, false, false, false, false, true, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_normal"), *ATTACK_SOUND_LEVEL_S, *COLLISION_SOUND_ATTR_KICK, *ATTACK_REGION_MAGIC);
-        AttackModule::set_add_reaction_frame_revised(fighter.module_accessor, 0, 3.0, false);
-        AttackModule::set_add_reaction_frame_revised(fighter.module_accessor, 1, 3.0, false);
-        AttackModule::set_add_reaction_frame_revised(fighter.module_accessor, 2, 3.0, false);
+        macros::ATTACK(fighter, 2, 0, Hash40::new("stick"), 1.3, 367, 95, 0, 32, 4.1, 0.0, 6.0, 0.0, None, None, None, 0.5, 0.5, *ATTACK_SETOFF_KIND_THRU, *ATTACK_LR_CHECK_POS, false, 0.5, 0.0, 4, false, false, false, false, true, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_normal"), *ATTACK_SOUND_LEVEL_S, *COLLISION_SOUND_ATTR_KICK, *ATTACK_REGION_MAGIC);
+        macros::ATTACK(fighter, 1, 0, Hash40::new("stick"), 1.3, 367, 95, 0, 32, 4.1, 0.0, -6.0, 0.0, None, None, None, 0.5, 0.5, *ATTACK_SETOFF_KIND_THRU, *ATTACK_LR_CHECK_POS, false, 0.5, 0.0, 4, false, false, false, false, true, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_normal"), *ATTACK_SOUND_LEVEL_S, *COLLISION_SOUND_ATTR_KICK, *ATTACK_REGION_MAGIC);
+        macros::ATTACK(fighter, 0, 0, Hash40::new("stick"), 1.3, 367, 95, 0, 32, 4.1, 0.0, 0.0, 0.0, None, None, None, 0.5, 0.5, *ATTACK_SETOFF_KIND_THRU, *ATTACK_LR_CHECK_POS, false, 0.5, 0.0, 4, false, false, false, false, true, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_normal"), *ATTACK_SOUND_LEVEL_S, *COLLISION_SOUND_ATTR_KICK, *ATTACK_REGION_MAGIC);
+        AttackModule::set_add_reaction_frame_revised(fighter.module_accessor, 0, 1.0, false);
+        AttackModule::set_add_reaction_frame_revised(fighter.module_accessor, 1, 1.0, false);
+        AttackModule::set_add_reaction_frame_revised(fighter.module_accessor, 2, 1.0, false);
     }
     sv_animcmd::frame(fighter.lua_state_agent, 28.0);
     if macros::is_excute(fighter) {
@@ -591,9 +799,9 @@ unsafe extern "C" fn palutena_nair_smash_script(fighter: &mut L2CAgentBase) {
     }
     sv_animcmd::frame(fighter.lua_state_agent, 29.0);
     if macros::is_excute(fighter) {
-        macros::ATTACK(fighter, 0, 0, Hash40::new("stick"), 7.7, 45, 154, 0, 40, 4.8, 0.0, 6.0, 0.0, None, None, None, 1.3, 1.0, *ATTACK_SETOFF_KIND_THRU, *ATTACK_LR_CHECK_F, false, 0, 0.0, 0, false, false, false, false, true, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_normal"), *ATTACK_SOUND_LEVEL_L, *COLLISION_SOUND_ATTR_KICK, *ATTACK_REGION_MAGIC);
-        macros::ATTACK(fighter, 1, 0, Hash40::new("stick"), 7.7, 45, 154, 0, 40, 4.8, 0.0, -6.0, 0.0, None, None, None, 1.3, 1.0, *ATTACK_SETOFF_KIND_THRU, *ATTACK_LR_CHECK_F, false, 0, 0.0, 0, false, false, false, false, true, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_normal"), *ATTACK_SOUND_LEVEL_L, *COLLISION_SOUND_ATTR_KICK, *ATTACK_REGION_MAGIC);
-        macros::ATTACK(fighter, 2, 0, Hash40::new("stick"), 7.7, 45, 154, 0, 40, 4.8, 0.0, 0.0, 0.0, None, None, None, 1.3, 1.0, *ATTACK_SETOFF_KIND_THRU, *ATTACK_LR_CHECK_F, false, 0, 0.0, 0, false, false, false, false, true, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_normal"), *ATTACK_SOUND_LEVEL_L, *COLLISION_SOUND_ATTR_KICK, *ATTACK_REGION_MAGIC);
+        macros::ATTACK(fighter, 0, 0, Hash40::new("stick"), 7.7, 45, 154, 0, 40, 4.4, 0.0, 6.0, 0.0, None, None, None, 1.3, 1.0, *ATTACK_SETOFF_KIND_THRU, *ATTACK_LR_CHECK_F, false, 0, 0.0, 0, false, false, false, false, true, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_normal"), *ATTACK_SOUND_LEVEL_L, *COLLISION_SOUND_ATTR_KICK, *ATTACK_REGION_MAGIC);
+        macros::ATTACK(fighter, 1, 0, Hash40::new("stick"), 7.7, 45, 154, 0, 40, 4.4, 0.0, -6.0, 0.0, None, None, None, 1.3, 1.0, *ATTACK_SETOFF_KIND_THRU, *ATTACK_LR_CHECK_F, false, 0, 0.0, 0, false, false, false, false, true, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_normal"), *ATTACK_SOUND_LEVEL_L, *COLLISION_SOUND_ATTR_KICK, *ATTACK_REGION_MAGIC);
+        macros::ATTACK(fighter, 2, 0, Hash40::new("stick"), 7.7, 45, 154, 0, 40, 4.4, 0.0, 0.0, 0.0, None, None, None, 1.3, 1.0, *ATTACK_SETOFF_KIND_THRU, *ATTACK_LR_CHECK_F, false, 0, 0.0, 0, false, false, false, false, true, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_normal"), *ATTACK_SOUND_LEVEL_L, *COLLISION_SOUND_ATTR_KICK, *ATTACK_REGION_MAGIC);
     }
     sv_animcmd::frame(fighter.lua_state_agent, 31.0);
     if macros::is_excute(fighter) {
@@ -618,6 +826,7 @@ unsafe extern "C" fn palutena_fair_smash_script(fighter: &mut L2CAgentBase) {
     sv_animcmd::frame(fighter.lua_state_agent, 9.0);
     if macros::is_excute(fighter) {
         WorkModule::on_flag(fighter.module_accessor, *FIGHTER_STATUS_ATTACK_AIR_FLAG_ENABLE_LANDING);
+        WorkModule::on_flag(fighter.module_accessor, crate::consts::FIGHTER_STATUS_ATTACK_WORK_FLAG_HITFALL);
         macros::ATTACK(fighter, 0, 0, Hash40::new("top"), 7.5, 52, 92, 0, 31, 5.5, 0.0, 6.9, 9.0, Some(0.0), Some(6.9), Some(10.0), 1.0, 1.0, *ATTACK_SETOFF_KIND_ON, *ATTACK_LR_CHECK_F, false, 3, 0.0, 0, false, false, false, false, true, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_normal"), *ATTACK_SOUND_LEVEL_L, *COLLISION_SOUND_ATTR_MAGIC, *ATTACK_REGION_KICK);
         macros::ATTACK(fighter, 1, 0, Hash40::new("top"), 12.3, 45, 104, 0, 31, 5.5, 0.0, 6.9, 9.0, Some(0.0), Some(6.9), Some(16.5), 1.2, 1.0, *ATTACK_SETOFF_KIND_ON, *ATTACK_LR_CHECK_F, false, 3, 0.0, 0, false, false, false, false, true, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_elec"), *ATTACK_SOUND_LEVEL_LL, *COLLISION_SOUND_ATTR_MAGIC, *ATTACK_REGION_KICK);
         AttackModule::set_add_reaction_frame_revised(fighter.module_accessor, 0, 2.0, false);
@@ -626,6 +835,7 @@ unsafe extern "C" fn palutena_fair_smash_script(fighter: &mut L2CAgentBase) {
     if macros::is_excute(fighter) {
         AttackModule::clear_all(fighter.module_accessor);
         MotionModule::set_rate(fighter.module_accessor, 1.7);
+        WorkModule::off_flag(fighter.module_accessor, crate::consts::FIGHTER_STATUS_ATTACK_WORK_FLAG_HITFALL);
     }
     sv_animcmd::frame(fighter.lua_state_agent, 27.0);
     if macros::is_excute(fighter) {
@@ -815,9 +1025,9 @@ unsafe extern "C" fn palutena_grab_smash_script(fighter: &mut L2CAgentBase) {
     }
     sv_animcmd::frame(fighter.lua_state_agent, 7.0);
     if macros::is_excute(fighter) {
-        macros::CATCH(fighter, 0, Hash40::new("top"), 4.0, 0.0, 8.0, 4.0, Some(0.0), Some(8.0), Some(10.1), *FIGHTER_STATUS_KIND_CAPTURE_PULLED, *COLLISION_SITUATION_MASK_GA);
+        macros::CATCH(fighter, 0, Hash40::new("top"), 4.2, 0.0, 8.0, 4.0, Some(0.0), Some(8.0), Some(10.1), *FIGHTER_STATUS_KIND_CAPTURE_PULLED, *COLLISION_SITUATION_MASK_GA);
         macros::EFFECT_FOLLOW(fighter, Hash40::new("sys_smash_flash"), Hash40::new("top"), 0, 8.0, 45.5, 0, 0, 0, 1.0, true);
-        macros::CATCH(fighter, 1, Hash40::new("top"), 3.6, 0.0, 8.0, 45.0, None, None, None, *FIGHTER_STATUS_KIND_CAPTURE_PULLED, *COLLISION_SITUATION_MASK_GA);
+        macros::CATCH(fighter, 1, Hash40::new("top"), 3.8, 0.0, 8.0, 45.0, None, None, None, *FIGHTER_STATUS_KIND_CAPTURE_PULLED, *COLLISION_SITUATION_MASK_GA);
     }
     macros::game_CaptureCutCommon(fighter);
     sv_animcmd::wait(fighter.lua_state_agent, 3.0);
@@ -840,9 +1050,9 @@ unsafe extern "C" fn palutena_grabd_smash_script(fighter: &mut L2CAgentBase) {
     }
     sv_animcmd::frame(fighter.lua_state_agent, 10.0);
     if macros::is_excute(fighter) {
-        macros::CATCH(fighter, 0, Hash40::new("top"), 3.7, 0.0, 8.0, 4.0, Some(0.0), Some(8.0), Some(14.1), *FIGHTER_STATUS_KIND_CAPTURE_PULLED, *COLLISION_SITUATION_MASK_GA);
+        macros::CATCH(fighter, 0, Hash40::new("top"), 4.0, 0.0, 8.0, 4.0, Some(0.0), Some(8.0), Some(14.1), *FIGHTER_STATUS_KIND_CAPTURE_PULLED, *COLLISION_SITUATION_MASK_GA);
         macros::EFFECT_FOLLOW(fighter, Hash40::new("sys_smash_flash"), Hash40::new("top"), 0, 8.0, 45.5, 0, 0, 0, 1.0, true);
-        macros::CATCH(fighter, 1, Hash40::new("top"), 3.6, 0.0, 8.0, 45.0, None, None, None, *FIGHTER_STATUS_KIND_CAPTURE_PULLED, *COLLISION_SITUATION_MASK_GA);
+        macros::CATCH(fighter, 1, Hash40::new("top"), 3.8, 0.0, 8.0, 45.0, None, None, None, *FIGHTER_STATUS_KIND_CAPTURE_PULLED, *COLLISION_SITUATION_MASK_GA);
     }
     macros::game_CaptureCutCommon(fighter);
     sv_animcmd::wait(fighter.lua_state_agent, 3.0);
@@ -864,9 +1074,9 @@ unsafe extern "C" fn palutena_grabp_smash_script(fighter: &mut L2CAgentBase) {
     }
     sv_animcmd::frame(fighter.lua_state_agent, 11.0);
     if macros::is_excute(fighter) {
-        macros::CATCH(fighter, 0, Hash40::new("top"), 4.2, 0.0, 8.0, -4.0, Some(0.0), Some(8.0), Some(-20.4), *FIGHTER_STATUS_KIND_CAPTURE_PULLED, *COLLISION_SITUATION_MASK_GA);
+        macros::CATCH(fighter, 0, Hash40::new("top"), 4.5, 0.0, 8.0, -4.0, Some(0.0), Some(8.0), Some(-20.4), *FIGHTER_STATUS_KIND_CAPTURE_PULLED, *COLLISION_SITUATION_MASK_GA);
         macros::EFFECT_FOLLOW(fighter, Hash40::new("sys_smash_flash"), Hash40::new("top"), 0, 8.0, -50.5, 0, 0, 0, 1.0, true);
-        macros::CATCH(fighter, 1, Hash40::new("top"), 3.6, 0.0, 8.0, -50.0, None, None, None, *FIGHTER_STATUS_KIND_CAPTURE_PULLED, *COLLISION_SITUATION_MASK_GA);
+        macros::CATCH(fighter, 1, Hash40::new("top"), 3.8, 0.0, 8.0, -50.0, None, None, None, *FIGHTER_STATUS_KIND_CAPTURE_PULLED, *COLLISION_SITUATION_MASK_GA);
     }
     macros::game_CaptureCutCommon(fighter);
     sv_animcmd::wait(fighter.lua_state_agent, 3.0);
@@ -942,7 +1152,7 @@ unsafe extern "C" fn palutena_uthrow_smash_script(fighter: &mut L2CAgentBase) {
 
 unsafe extern "C" fn palutena_dthrow_smash_script(fighter: &mut L2CAgentBase) {
     if macros::is_excute(fighter) {
-        macros::ATTACK_ABS(fighter, *FIGHTER_ATTACK_ABSOLUTE_KIND_THROW, 0, 5.7, 60, 66, 0, 64, 0.0, 1.0, *ATTACK_LR_CHECK_F, 0.0, true, Hash40::new("collision_attr_normal"), *ATTACK_SOUND_LEVEL_S, *COLLISION_SOUND_ATTR_NONE, *ATTACK_REGION_THROW);
+        macros::ATTACK_ABS(fighter, *FIGHTER_ATTACK_ABSOLUTE_KIND_THROW, 0, 5.7, 60, 72, 0, 64, 0.0, 1.0, *ATTACK_LR_CHECK_F, 0.0, true, Hash40::new("collision_attr_normal"), *ATTACK_SOUND_LEVEL_S, *COLLISION_SOUND_ATTR_NONE, *ATTACK_REGION_THROW);
         macros::ATTACK_ABS(fighter, *FIGHTER_ATTACK_ABSOLUTE_KIND_CATCH, 0, 3.0, 361, 100, 0, 60, 0.0, 1.0, *ATTACK_LR_CHECK_F, 0.0, true, Hash40::new("collision_attr_normal"), *ATTACK_SOUND_LEVEL_S, *COLLISION_SOUND_ATTR_NONE, *ATTACK_REGION_THROW);
     }
     sv_animcmd::frame(fighter.lua_state_agent, 1.0);
@@ -1069,26 +1279,29 @@ unsafe extern "C" fn explosive_flame_detonate(fighter: &mut L2CAgentBase) {
     }
 }
 
-unsafe extern "C" fn palutena_upb_reappear_smash_script(fighter: &mut L2CAgentBase) {
+
+unsafe extern "C" fn palutena_upb_smash_script(fighter: &mut L2CAgentBase) {
+    sv_animcmd::frame(fighter.lua_state_agent, 2.0);
     if macros::is_excute(fighter) {
-        notify_event_msc_cmd!(fighter, Hash40::new_raw(0x2127e37c07), *GROUND_CLIFF_CHECK_KIND_ALWAYS_BOTH_SIDES);
-    }
-    sv_animcmd::frame(fighter.lua_state_agent, 3.0);
-    if macros::is_excute(fighter) {
-        macros::ATTACK(fighter, 0, 0, Hash40::new("top"), 8.0, 80, 80, 0, 50, 8.4, 0.0, 16.5, 0.0, Some(0.0), Some(3.5), Some(0.0), 1.2, 1.0, *ATTACK_SETOFF_KIND_THRU, *ATTACK_LR_CHECK_POS, true, 10, 0.0, 0, false, false, false, false, true, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_normal"), *ATTACK_SOUND_LEVEL_M, *COLLISION_SOUND_ATTR_PUNCH, *ATTACK_REGION_OBJECT);
-        AttackModule::set_add_reaction_frame_revised(fighter.module_accessor, 0, 3.0, false);
-    }
-    sv_animcmd::frame(fighter.lua_state_agent, 8.0);
-    if macros::is_excute(fighter) {
-        AttackModule::clear_all(fighter.module_accessor);
+        WorkModule::on_flag(fighter.module_accessor, *FIGHTER_STATUS_SUPER_JUMP_PUNCH_FLAG_REVERSE_LR);
+        WorkModule::on_flag(fighter.module_accessor, *FIGHTER_STATUS_SUPER_JUMP_PUNCH_FLAG_MOVE_TRANS);
     }
     sv_animcmd::frame(fighter.lua_state_agent, 10.0);
     if macros::is_excute(fighter) {
-        if AttackModule::is_infliction_status(fighter.module_accessor, *COLLISION_KIND_MASK_HIT) {
-            CancelModule::enable_cancel(fighter.module_accessor);
-        }
+        macros::ATTACK(fighter, 0, 0, Hash40::new("top"), 13.2, 66, 100, 0, 70, 14.0, 0.0, 4.0, 0.0, None, None, None, 1.0, 1.0, *ATTACK_SETOFF_KIND_ON, *ATTACK_LR_CHECK_POS, false, 8, 0.0, 0, false, false, false, false, true, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_fire"), *ATTACK_SOUND_LEVEL_L, *COLLISION_SOUND_ATTR_BOMB, *ATTACK_REGION_KICK);
+        macros::SA_SET(fighter, *SITUATION_KIND_AIR);
     }
-    sv_animcmd::frame(fighter.lua_state_agent, 12.0);
+    sv_animcmd::wait(fighter.lua_state_agent, 3.0);
+    if macros::is_excute(fighter) {
+        WorkModule::on_flag(fighter.module_accessor, *FIGHTER_PALUTENA_STATUS_SPECIAL_HI_FLAG_START);
+        AttackModule::clear_all(fighter.module_accessor);
+    }
+    sv_animcmd::frame(fighter.lua_state_agent, 15.0);
+    if macros::is_excute(fighter) {
+        //notify_event_msc_cmd!(fighter, Hash40::new_raw(0x2127e37c07), *GROUND_CLIFF_CHECK_KIND_ALWAYS);
+        notify_event_msc_cmd!(fighter, Hash40::new_raw(0x2127e37c07), *GROUND_CLIFF_CHECK_KIND_ALWAYS_BOTH_SIDES);
+    }
+    sv_animcmd::frame(fighter.lua_state_agent, 25.0);
     if macros::is_excute(fighter) {
         if AttackModule::is_infliction_status(fighter.module_accessor, *COLLISION_KIND_MASK_HIT) {
             StatusModule::change_status_request_from_script(fighter.module_accessor, *FIGHTER_STATUS_KIND_FALL, false);
@@ -1096,33 +1309,93 @@ unsafe extern "C" fn palutena_upb_reappear_smash_script(fighter: &mut L2CAgentBa
     }
 }
 
-unsafe extern "C" fn palutena_upb_reappear_air_smash_script(fighter: &mut L2CAgentBase) {
+unsafe extern "C" fn palutena_upb_air_smash_script(fighter: &mut L2CAgentBase) {
+    sv_animcmd::frame(fighter.lua_state_agent, 2.0);
     if macros::is_excute(fighter) {
-        notify_event_msc_cmd!(fighter, Hash40::new_raw(0x2127e37c07), *GROUND_CLIFF_CHECK_KIND_ALWAYS_BOTH_SIDES);
-    }
-    sv_animcmd::frame(fighter.lua_state_agent, 4.0);
-    if macros::is_excute(fighter) {
-        macros::ATTACK(fighter, 0, 0, Hash40::new("top"), 8.0, 80, 80, 0, 50, 8.4, 0.0, 16.5, 0.0, Some(0.0), Some(3.5), Some(0.0), 1.2, 1.0, *ATTACK_SETOFF_KIND_THRU, *ATTACK_LR_CHECK_POS, true, 10, 0.0, 0, false, false, false, false, true, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_normal"), *ATTACK_SOUND_LEVEL_M, *COLLISION_SOUND_ATTR_PUNCH, *ATTACK_REGION_OBJECT);
-        AttackModule::set_add_reaction_frame_revised(fighter.module_accessor, 0, 3.0, false);
-    }
-    sv_animcmd::frame(fighter.lua_state_agent, 8.0);
-    if macros::is_excute(fighter) {
-        WorkModule::on_flag(fighter.module_accessor, *FIGHTER_PALUTENA_STATUS_SPECIAL_HI_CONTROL_ON);
-        AttackModule::clear_all(fighter.module_accessor);
+        macros::SA_SET(fighter, *SITUATION_KIND_AIR);
+        WorkModule::on_flag(fighter.module_accessor, *FIGHTER_STATUS_SUPER_JUMP_PUNCH_FLAG_REVERSE_LR);
+        WorkModule::on_flag(fighter.module_accessor, *FIGHTER_STATUS_SUPER_JUMP_PUNCH_FLAG_MOVE_TRANS);
     }
     sv_animcmd::frame(fighter.lua_state_agent, 10.0);
     if macros::is_excute(fighter) {
-        if AttackModule::is_infliction_status(fighter.module_accessor, *COLLISION_KIND_MASK_HIT) {
-            CancelModule::enable_cancel(fighter.module_accessor);
-        }
+        macros::ATTACK(fighter, 0, 0, Hash40::new("top"), 14.1, 270, 100, 0, 20, 9.0, 0.0, -3.0, 0.0, None, None, None, 1.0, 1.0, *ATTACK_SETOFF_KIND_ON, *ATTACK_LR_CHECK_POS, false, 8, 0.0, 0, false, false, false, false, true, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_fire"), *ATTACK_SOUND_LEVEL_L, *COLLISION_SOUND_ATTR_BOMB, *ATTACK_REGION_KICK);
+        macros::ATTACK(fighter, 1, 0, Hash40::new("top"), 13.2, 66, 100, 0, 70, 14.0, 0.0, -2.0, 0.0, None, None, None, 1.0, 1.0, *ATTACK_SETOFF_KIND_ON, *ATTACK_LR_CHECK_POS, false, 8, 0.0, 0, false, false, false, false, true, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_fire"), *ATTACK_SOUND_LEVEL_L, *COLLISION_SOUND_ATTR_BOMB, *ATTACK_REGION_KICK);
     }
-    sv_animcmd::frame(fighter.lua_state_agent, 12.0);
+    sv_animcmd::wait(fighter.lua_state_agent, 3.0);
+    if macros::is_excute(fighter) {
+        WorkModule::on_flag(fighter.module_accessor, *FIGHTER_PALUTENA_STATUS_SPECIAL_HI_FLAG_START);
+        AttackModule::clear_all(fighter.module_accessor);
+    }
+    sv_animcmd::frame(fighter.lua_state_agent, 15.0);
+    if macros::is_excute(fighter) {
+        //notify_event_msc_cmd!(fighter, Hash40::new_raw(0x2127e37c07), *GROUND_CLIFF_CHECK_KIND_ALWAYS);
+        notify_event_msc_cmd!(fighter, Hash40::new_raw(0x2127e37c07), *GROUND_CLIFF_CHECK_KIND_ALWAYS_BOTH_SIDES);
+    }
+    sv_animcmd::frame(fighter.lua_state_agent, 25.0);
     if macros::is_excute(fighter) {
         if AttackModule::is_infliction_status(fighter.module_accessor, *COLLISION_KIND_MASK_HIT) {
             StatusModule::change_status_request_from_script(fighter.module_accessor, *FIGHTER_STATUS_KIND_FALL, false);
         }
     }
 }
+
+unsafe extern "C" fn palutena_upb_effect_script(fighter: &mut L2CAgentBase) {
+    sv_animcmd::frame(fighter.lua_state_agent, 10.0);
+    if macros::is_excute(fighter) {
+        macros::EFFECT(fighter, Hash40::new("sys_bomb_a"), Hash40::new("top"), 0, 4.0, 0, 0, 0, 0, 1.1, 0, 0, 0, 0, 0, 0, false); //I like
+        macros::QUAKE(fighter, *CAMERA_QUAKE_KIND_M);
+    }
+    sv_animcmd::wait(fighter.lua_state_agent, 1.0);
+    if macros::is_excute(fighter) {
+        EffectModule::detach_kind(fighter.module_accessor, Hash40::new("sys_bomb_b"), 5);
+    }
+    sv_animcmd::frame(fighter.lua_state_agent, 12.0);
+    if macros::is_excute(fighter) {
+        macros::EFFECT_FOLLOW(fighter, Hash40::new("palutena_teleport_feather"), Hash40::new("rot"), 0, 4, 0, 0, 0, 0, 1, true);
+        macros::EFFECT_FOLLOW(fighter, Hash40::new("sonic_gimmckjump"), Hash40::new("top"), 0, 15, 0, 0, 0, 0, 1, true);
+        macros::LAST_EFFECT_SET_RATE(fighter, 0.75);
+    }
+}
+
+unsafe extern "C" fn palutena_upb_air_effect_script(fighter: &mut L2CAgentBase) {
+    sv_animcmd::frame(fighter.lua_state_agent, 10.0);
+    if macros::is_excute(fighter) {
+        macros::EFFECT(fighter, Hash40::new("sys_bomb_a"), Hash40::new("top"), 0, -3.0, 0, 0, 0, 0, 1.1, 0, 0, 0, 0, 0, 0, false);
+        macros::QUAKE(fighter, *CAMERA_QUAKE_KIND_M);
+    }
+    sv_animcmd::wait(fighter.lua_state_agent, 1.0);
+    if macros::is_excute(fighter) {
+        EffectModule::detach_kind(fighter.module_accessor, Hash40::new("sys_bomb_b"), 5);
+    }
+    sv_animcmd::frame(fighter.lua_state_agent, 12.0);
+    if macros::is_excute(fighter) {
+        macros::EFFECT_FOLLOW(fighter, Hash40::new("palutena_teleport_feather"), Hash40::new("rot"), 0, 4, 0, 0, 0, 0, 1, true);
+        macros::EFFECT_FOLLOW(fighter, Hash40::new("sonic_gimmckjump"), Hash40::new("top"), 0, 15, 0, 0, 0, 0, 1, true);
+        macros::LAST_EFFECT_SET_RATE(fighter, 0.75);
+    }
+}
+
+unsafe extern "C" fn palutena_upb_sound_script(fighter: &mut L2CAgentBase) {
+    sv_animcmd::frame(fighter.lua_state_agent, 10.0);
+    if macros::is_excute(fighter) {
+        macros::PLAY_SEQUENCE(fighter, Hash40::new("seq_palutena_rnd_special_h"));
+        macros::PLAY_SE(fighter, Hash40::new("se_palutena_special_h01"));
+    }
+}
+
+unsafe extern "C" fn palutena_upb_expression_script(fighter: &mut L2CAgentBase) {
+    sv_animcmd::frame(fighter.lua_state_agent, 10.0);
+    if macros::is_excute(fighter) {
+        macros::QUAKE(fighter, *CAMERA_QUAKE_KIND_M);
+        macros::RUMBLE_HIT(fighter, Hash40::new("rbkind_explosionm"), 0);
+        ControlModule::set_rumble(fighter.module_accessor, Hash40::new("rbkind_nohit_explosionm"), 0, false, *BATTLE_OBJECT_ID_INVALID as u32);
+    }
+    sv_animcmd::wait(fighter.lua_state_agent, 1.0);
+    if macros::is_excute(fighter) {
+        macros::AREA_WIND_2ND_arg10(fighter, 0/*id*/, 5/*intervul*/, 90/*angle*/, 16/*strength*/, 0.6, 0/*x-offset*/, 4/*y-offset*/, 30/*x-length*/, 30/*y-hight*/, 40);
+    }
+}
+
 
 unsafe extern "C" fn palutena_downb_smash_script(fighter: &mut L2CAgentBase) {
     //let entry_id = WorkModule::get_int(fighter.module_accessor, *FIGHTER_INSTANCE_WORK_ID_INT_ENTRY_ID) as usize;
@@ -1180,6 +1453,9 @@ unsafe extern "C" fn palutena_downb_counter_smash_script(fighter: &mut L2CAgentB
 pub fn install() {
     Agent::new("palutena")
     .on_line(Main, palutena_frame) //opff
+    .status(Pre, *FIGHTER_STATUS_KIND_SPECIAL_HI, palutena_specialhi_pre)
+    .status(Main, *FIGHTER_STATUS_KIND_SPECIAL_HI, palutena_specialhi_main)
+    .status(End, *FIGHTER_STATUS_KIND_SPECIAL_HI, palutena_specialhi_end)
     .game_acmd("game_attack11", palutena_jab_smash_script, Low)
     .game_acmd("game_attack100", palutena_jab100_smash_script, Low)
     .game_acmd("game_attack100end", palutena_jab100end_smash_script, Low)
@@ -1214,9 +1490,14 @@ pub fn install() {
     .game_acmd("game_specialairn", palutena_neutralb_smash_script, Low)
     .game_acmd("game_specials", palutena_sideb_smash_script, Low)
     .game_acmd("game_specialairs", palutena_sideb_air_smash_script, Low)
-    .game_acmd("game_specialhi", palutena_upb_reappear_smash_script, Low)
-    .game_acmd("game_specialairhi", palutena_upb_reappear_air_smash_script, Low)
-    .game_acmd("game_speciallw", palutena_downb_smash_script, Low)
+    .game_acmd("game_specialhi", palutena_upb_smash_script, Low)
+    .game_acmd("game_specialairhi", palutena_upb_air_smash_script, Low)
+    .effect_acmd("effect_specialhi", palutena_upb_effect_script, Low)
+    .effect_acmd("effect_specialairhi", palutena_upb_air_effect_script, Low)
+    .sound_acmd("sound_specialhi", palutena_upb_sound_script, Low)
+    .sound_acmd("sound_specialairhi", palutena_upb_sound_script, Low)
+    .expression_acmd("expression_specialhi", palutena_upb_expression_script, Low)
+    .expression_acmd("expression_specialairhi", palutena_upb_expression_script, Low)
     .game_acmd("game_specialairlw", palutena_downb_smash_script, Low)
     .game_acmd("game_speciallwattack", palutena_downb_counter_smash_script, Low)
     .game_acmd("game_specialairlwattack", palutena_downb_counter_smash_script, Low)

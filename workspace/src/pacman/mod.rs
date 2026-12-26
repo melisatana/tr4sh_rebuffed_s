@@ -10,6 +10,7 @@ use smash_script::*;
 use crate::custom::global_fighter_frame;
 use smash::hash40;
 use smashline::Priority::*;
+use smash::app::FighterUtil;
 
 
 static mut PACMAN_CURRENT_HYDRANT_TYPE : [i32; 8] = [0; 8]; //0 = Water, 1 = Fire, 2 = Ice
@@ -38,106 +39,33 @@ unsafe extern "C" fn pacman_frame(fighter: &mut L2CFighterCommon) {
     }
 }
 
-/*unsafe extern "C" fn pacman_neutralb_hold_status_main(fighter: &mut L2CFighterCommon) -> L2CValue {
-    //lib::L2CValue::L2CValue(aLStack96,0);
-    //lib::L2CValue::L2CValue(aLStack112,_FIGHTER_PACMAN_STATUS_SPECIAL_N_WORK_INT_MAX_HOLD_COUNT);
-    //iVar2 = lib::L2CValue::as_integer(aLStack96);
-    //iVar3 = lib::L2CValue::as_integer(aLStack112);
+//Status Shit
+
+pub unsafe extern "C" fn pacman_neutralb_hold_status_main(fighter: &mut L2CFighterCommon) -> L2CValue {
     WorkModule::set_int(fighter.module_accessor, 0, *FIGHTER_PACMAN_STATUS_SPECIAL_N_WORK_INT_MAX_HOLD_COUNT);
-    //lib::L2CValue::_L2CValue(aLStack112);
-    //lib::L2CValue::_L2CValue(aLStack96);
-    //pLVar5 = (L2CValue *)lib::L2CValue::operator__((L2CValue *)&this->globalTable,0x16);
-    //lib::L2CValue::L2CValue(aLStack96,_SITUATION_KIND_GROUND);
-    //uVar6 = lib::L2CValue::operator__(pLVar5,aLStack96);
-    //lib::L2CValue::_L2CValue(aLStack96);
     if StatusModule::situation_kind(fighter.module_accessor) == *SITUATION_KIND_GROUND {
-        special_n_hold_set_physics_1(fighter);
-        //lib::L2CValue::L2CValue(aLStack96,0x1244d4ffef);
-        //lib::L2CValue::L2CValue(aLStack112,0.0);
-        //lib::L2CValue::L2CValue(aLStack128,1.0);
-        //lib::L2CValue::L2CValue(aLStack144,false);
-        //HVar7 = lib::L2CValue::as_hash(aLStack96);
-        //fVar8 = (float)lib::L2CValue::as_number(aLStack112);
-        //fVar9 = (float)lib::L2CValue::as_number(aLStack128);
-        //bVar1 = lib::L2CValue::as_bool(aLStack144);
+        special_n_hold_set_physics_2(fighter);
         MotionModule::change_motion(fighter.module_accessor, Hash40::new("special_n_hold"), 0.0, 1.0, false, 0.0, false, false);
     }
     else {
-        special_n_hold_set_physics_2(fighter);
-        //lib::L2CValue::L2CValue(aLStack96,0xe06860a20);
-        //lib::L2CValue::L2CValue(aLStack112,0.0);
-        //lib::L2CValue::L2CValue(aLStack128,1.0);
-        //lib::L2CValue::L2CValue(aLStack144,false);
-        //HVar7 = lib::L2CValue::as_hash(aLStack96);
-        //fVar8 = (float)lib::L2CValue::as_number(aLStack112);
-        //fVar9 = (float)lib::L2CValue::as_number(aLStack128);
-        //bVar1 = lib::L2CValue::as_bool(aLStack144);
+        special_n_hold_set_physics_1(fighter);
         MotionModule::change_motion(fighter.module_accessor, Hash40::new("special_air_n_hold"), 0.0, 1.0, false, 0.0, false, false);
     }
-    //lib::L2CValue::_L2CValue(aLStack144);
-    //lib::L2CValue::_L2CValue(aLStack128);
-    //lib::L2CValue::_L2CValue(aLStack112);
-    //lib::L2CValue::_L2CValue(aLStack96);
-    //lib::L2CValue::L2CValue(aLStack96, 0x240e24407a);
-    //lib::L2CAgent::clear_lua_stack((L2CAgent *)this);
-    fighter.clear_lua_stack();
-    fighter.push_lua_stack(&mut L2CValue::new_int(0x240e24407a));
-    notify_event_msc_cmd!(fighter.lua_state_agent);
-    fighter.pop_lua_stack(1);
-    //lib::L2CAgent::pop_lua_stack((L2CAgent *)this,1);
-    //lib::L2CValue::_L2CValue(aLStack112);
-    //lib::L2CValue::_L2CValue(aLStack96);
-    //lib::L2CValue::L2CValue(aLStack96,_FIGHTER_STATUS_TRANSITION_GROUP_CHK_GROUND_GUARD);
-    //iVar2 = lib::L2CValue::as_integer(aLStack96);
+    notify_event_msc_cmd!(fighter, Hash40::new_raw(0x240e24407a));
     WorkModule::enable_transition_term_group(fighter.module_accessor, *FIGHTER_STATUS_TRANSITION_GROUP_CHK_GROUND_GUARD);
-    //lib::L2CValue::_L2CValue(aLStack96);
-    //lib::L2CValue::L2CValue(aLStack96,FIGHTER_STATUS_TRANSITION_GROUP_CHK_GROUND_ESCAPE);
-    //iVar2 = lib::L2CValue::as_integer(aLStack96);
-    //WorkModule::enable_transition_term_group(fighter.module_accessor, iVar2);
-    //lib::L2CValue::_L2CValue(aLStack96);
-    //lib::L2CValue::L2CValue(aLStack96,FIGHTER_STATUS_TRANSITION_GROUP_CHK_GROUND_JUMP);
-    //iVar2 = lib::L2CValue::as_integer(aLStack96);
     WorkModule::enable_transition_term_group(fighter.module_accessor, *FIGHTER_STATUS_TRANSITION_GROUP_CHK_GROUND_JUMP);
-    //lib::L2CValue::_L2CValue(aLStack96);
-    //lib::L2CValue::L2CValue(aLStack96,FIGHTER_STATUS_TRANSITION_GROUP_CHK_AIR_ESCAPE);
-    //iVar2 = lib::L2CValue::as_integer(aLStack96);
     WorkModule::enable_transition_term_group(fighter.module_accessor, *FIGHTER_STATUS_TRANSITION_GROUP_CHK_AIR_ESCAPE);
-    /*lib::L2CValue::_L2CValue(aLStack96);
-    bVar1 = app::lua_bind::StopModule::is_stop_impl(fighter.module_accessor);
-    lib::L2CValue::L2CValue(aLStack128,(bool)(bVar1 & 1));
-    lib::L2CValue::L2CValue(aLStack96,false);
-    uVar6 = lib::L2CValue::operator__(aLStack128,aLStack96);
-    lib::L2CValue::_L2CValue(aLStack96);
-    lib::L2CValue::_L2CValue(aLStack128);
-    if ((uVar6 & 1) != 0) {
-        lib::L2CValue::L2CValue(aLStack144,false);
-        FUN_710002ef60(aLStack128,this,aLStack144);
-        lib::L2CValue::_L2CValue(aLStack128);
-        lib::L2CValue::_L2CValue(aLStack144);
-    }
-    pLVar5 = (L2CValue *)lib::L2CValue::operator__((L2CValue *)&this->globalTable,0x15);
-    lib::L2CValue::L2CValue(aLStack96,&DAT_710002f0c0);
-    lib::L2CValue::operator_(pLVar5,aLStack96);
-    lib::L2CValue::_L2CValue(aLStack96);
-    lib::L2CValue::L2CValue(aLStack96,8);
-    sVar4 = lib::L2CValue::as_integer(aLStack96);
-    app::lua_bind::ControlModule__set_add_jump_mini_button_life_impl(fighter.module_accessor,sVar4);
-    lib::L2CValue::_L2CValue(aLStack96);
-    lib::L2CValue::L2CValue(aLStack96,SpecialNHold_main_loop);
-    lua2cpp::L2CFighterCommon::sub_shift_status_main(this,(L2CValue)0xa0);
-    lib::L2CValue::_L2CValue(aLStack96);
-    return;*/
-    if !StopModule::is_stop(fighter.module_accessor) { 
-        special_n_hold_substatus(fighter, false.into());
-    }
+    
+    if !StopModule::is_stop(fighter.module_accessor) { special_n_hold_substatus(fighter, false.into()); }
     fighter.global_table[0x15].assign(&L2CValue::Ptr(special_n_hold_substatus as *const () as _));
-    //ControlModule::set_add_jump_mini_button_life(fighter.module_accessor, 8);
+    ControlModule::set_add_jump_mini_button_life(fighter.module_accessor, 8);
     //fighter.main_shift(special_n_hold_main_loop)
-    fighter.sub_shift_status_main(L2CValue::Ptr(special_n_hold_main_loop as *const () as _))
+    fighter.sub_shift_status_main(L2CValue::Ptr(pacman_neutralb_hold_status_main_loop as *const () as _))
 }
 
 
-unsafe extern "C" fn pacman_neutralb_hold_status_main(fighter: &mut L2CFighterCommon) -> L2CValue {
+
+unsafe extern "C" fn pacman_neutralb_hold_status_main_loop(fighter: &mut L2CFighterCommon) -> L2CValue {
     if StatusModule::is_situation_changed(fighter.module_accessor) {
         if StatusModule::situation_kind(fighter.module_accessor) == *SITUATION_KIND_GROUND {
             special_n_hold_set_physics_2(fighter);
@@ -169,16 +97,16 @@ unsafe extern "C" fn pacman_neutralb_hold_status_main(fighter: &mut L2CFighterCo
     }
     //if fighter.is_button_trigger(Buttons::Special | Buttons::Attack) {
     if ControlModule::check_button_trigger(fighter.module_accessor, *CONTROL_PAD_BUTTON_SPECIAL) || ControlModule::check_button_trigger(fighter.module_accessor, *CONTROL_PAD_BUTTON_ATTACK) {
-        fighter.change_status(*FIGHTER_PACMAN_STATUS_KIND_SPECIAL_N_SHOOT.into(), false.into());
+        fighter.change_status(FIGHTER_PACMAN_STATUS_KIND_SPECIAL_N_SHOOT.into(), false.into());
         return 1.into();
     }
-    if /*!fighter.is_pad_flag(PadFlag::SpecialTrigger)*/ ControlModule::get_pad_flag(fighter.module_accessor) != *FIGHTER_PAD_FLAG_SPECIAL_TRIGGER {
-        if /*!fighter.is_pad_flag(PadFlag::AttackTrigger)*/ ControlModule::get_pad_flag(fighter.module_accessor) != *FIGHTER_PAD_FLAG_ATTACK_TRIGGER {
+    if ControlModule::get_pad_flag(fighter.module_accessor) != *FIGHTER_PAD_FLAG_SPECIAL_TRIGGER {
+        if ControlModule::get_pad_flag(fighter.module_accessor) != *FIGHTER_PAD_FLAG_ATTACK_TRIGGER {
             if *PACMAN_SPECIAL_N_RANK_MAX <= charge_rank {
                 let max_hold_count = WorkModule::get_int(fighter.module_accessor, *FIGHTER_PACMAN_STATUS_SPECIAL_N_WORK_INT_MAX_HOLD_COUNT);
                 if max_hold_count == 1 {
                     effect!(fighter, MA_MSC_EFFECT_REQUEST_FOLLOW, Hash40::new("pacman_fruit_max"), Hash40::new("havel"), 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, true, EFFECT_SUB_ATTRIBUTE_NONE, 0, 0);
-                    app::FighterUtil::flash_eye_info(fighter.module_accessor);
+                    smash::app::FighterUtil::flash_eye_info(fighter.module_accessor);
                 }
                 let max_charge_frame = WorkModule::get_param_int(fighter.module_accessor, hash40("param_special_n"), hash40("max_charge_frame"));
                 if max_charge_frame <= max_hold_count {
@@ -187,7 +115,7 @@ unsafe extern "C" fn pacman_neutralb_hold_status_main(fighter: &mut L2CFighterCo
                     return 1.into();
                 }
             }
-            if fighter.is_situation(*SITUATION_KIND_GROUND) {
+            if StatusModule::situation_kind(fighter.module_accessor) == *SITUATION_KIND_GROUND {
                 if fighter.sub_check_command_guard().get_bool() || /*fighter.is_pad_flag(PadFlag::GuardTrigger)*/ ControlModule::get_pad_flag(fighter.module_accessor) == *FIGHTER_PAD_FLAG_GUARD_TRIGGER {
                     WorkModule::set_int(fighter.module_accessor, *FIGHTER_STATUS_KIND_WAIT, *FIGHTER_PACMAN_STATUS_SPECIAL_N_WORK_INT_NEXT_STATUS);
                     WorkModule::on_flag(fighter.module_accessor, *FIGHTER_PACMAN_INSTANCE_WORK_ID_FLAG_SPECIAL_N_PULL_THROW);
@@ -250,7 +178,7 @@ pub unsafe extern "C" fn special_n_hold_set_physics_1(fighter: &mut L2CFighterCo
 //FUN_710002df20
 pub unsafe extern "C" fn special_n_hold_set_physics_2(fighter: &mut L2CFighterCommon) {
     let mut sum_speed_x = KineticModule::get_sum_speed_x(fighter.module_accessor, *KINETIC_ENERGY_RESERVE_ATTRIBUTE_MAIN);
-    if fighter.is_situation(*SITUATION_KIND_AIR) {
+    if StatusModule::situation_kind(fighter.module_accessor) == *SITUATION_KIND_AIR {
         sv_kinetic_energy!(reset_energy, fighter, *FIGHTER_KINETIC_ENERGY_ID_STOP, *ENERGY_STOP_RESET_TYPE_AIR, 0.0, 0.0, 0.0, 0.0, 0.0);
         sv_kinetic_energy!(set_speed, fighter, *FIGHTER_KINETIC_ENERGY_ID_STOP, sum_speed_x * 0.7, 0.0);
         KineticModule::enable_energy(fighter.module_accessor, *FIGHTER_KINETIC_ENERGY_ID_STOP);
@@ -284,9 +212,187 @@ pub unsafe extern "C" fn special_n_hold_substatus(fighter: &mut L2CFighterCommon
     }
 
     return 0.into()
-}*/
+}
 
 
+//Kirby ver
+pub unsafe extern "C" fn pacman_neutralb_hold_status_main_kirby(fighter: &mut L2CFighterCommon) -> L2CValue {
+    WorkModule::set_int(fighter.module_accessor, 0, *FIGHTER_PACMAN_STATUS_SPECIAL_N_WORK_INT_MAX_HOLD_COUNT);
+    if StatusModule::situation_kind(fighter.module_accessor) == *SITUATION_KIND_GROUND {
+        special_n_hold_set_physics_2_kirby(fighter);
+        MotionModule::change_motion(fighter.module_accessor, Hash40::new("pacman_special_n_hold"), 0.0, 1.0, false, 0.0, false, false);
+    }
+    else {
+        special_n_hold_set_physics_1_kirby(fighter);
+        MotionModule::change_motion(fighter.module_accessor, Hash40::new("pacman_special_air_n_hold"), 0.0, 1.0, false, 0.0, false, false);
+    }
+    notify_event_msc_cmd!(fighter, Hash40::new_raw(0x240e24407a));
+    WorkModule::enable_transition_term_group(fighter.module_accessor, *FIGHTER_STATUS_TRANSITION_GROUP_CHK_GROUND_GUARD);
+    WorkModule::enable_transition_term_group(fighter.module_accessor, *FIGHTER_STATUS_TRANSITION_GROUP_CHK_GROUND_JUMP);
+    WorkModule::enable_transition_term_group(fighter.module_accessor, *FIGHTER_STATUS_TRANSITION_GROUP_CHK_AIR_ESCAPE);
+    
+    if !StopModule::is_stop(fighter.module_accessor) { special_n_hold_substatus_kirby(fighter, false.into()); }
+    fighter.global_table[0x15].assign(&L2CValue::Ptr(special_n_hold_substatus_kirby as *const () as _));
+    ControlModule::set_add_jump_mini_button_life(fighter.module_accessor, 8);
+    //fighter.main_shift(special_n_hold_main_loop)
+    fighter.sub_shift_status_main(L2CValue::Ptr(pacman_neutralb_hold_status_main_loop_kirby as *const () as _))
+}
+
+unsafe extern "C" fn pacman_neutralb_hold_status_main_loop_kirby(fighter: &mut L2CFighterCommon) -> L2CValue {
+    if StatusModule::is_situation_changed(fighter.module_accessor) {
+        if StatusModule::situation_kind(fighter.module_accessor) == *SITUATION_KIND_GROUND {
+            special_n_hold_set_physics_2_kirby(fighter);
+            MotionModule::change_motion_inherit_frame(fighter.module_accessor, Hash40::new("pacman_special_n_hold"), -1.0, 1.0, 0.0, false, false);
+        }
+        else {
+            special_n_hold_set_physics_1_kirby(fighter);
+            MotionModule::change_motion_inherit_frame(fighter.module_accessor, Hash40::new("pacman_special_air_n_hold"), -1.0, 1.0, 0.0, false, false);
+        }
+    }
+
+    let mut charge_up_frame = WorkModule::get_param_int(fighter.module_accessor, hash40("param_special_n"), hash40("charge_up_frame"));
+    let unk = WorkModule::get_param_int(fighter.module_accessor, hash40("param_special_n"), 0x1b9db69840);
+    let charge_rank = WorkModule::get_int(fighter.module_accessor, *FIGHTER_PACMAN_INSTANCE_WORK_ID_INT_SPECIAL_N_CHARGE_RANK);
+    if unk <= charge_rank {
+        charge_up_frame = WorkModule::get_param_int(fighter.module_accessor, hash40("param_special_n"), hash40("changed_charge_up_frame"));
+    }
+    let charge_frame = WorkModule::get_int(fighter.module_accessor, *FIGHTER_PACMAN_STATUS_SPECIAL_N_WORK_INT_CHARGE_FRAME);
+    if charge_up_frame <= charge_frame {
+        if charge_rank < *PACMAN_SPECIAL_N_RANK_MAX {
+            WorkModule::inc_int(fighter.module_accessor, *FIGHTER_PACMAN_INSTANCE_WORK_ID_INT_SPECIAL_N_CHARGE_RANK);
+            if *PACMAN_SPECIAL_N_RANK_MAX <= charge_rank {
+                WorkModule::set_int(fighter.module_accessor, *PACMAN_SPECIAL_N_RANK_MAX, *FIGHTER_PACMAN_INSTANCE_WORK_ID_INT_SPECIAL_N_CHARGE_RANK);
+                WorkModule::on_flag(fighter.module_accessor, *FIGHTER_PACMAN_INSTANCE_WORK_ID_FLAG_SPECIAL_N_MAX_HAVE_ITEM);
+            }
+            WorkModule::set_int(fighter.module_accessor, 0, *FIGHTER_PACMAN_STATUS_SPECIAL_N_WORK_INT_CHARGE_FRAME);
+            notify_event_msc_cmd!(fighter, Hash40::new_raw(0x240e24407a));
+        }
+    }
+    //if fighter.is_button_trigger(Buttons::Special | Buttons::Attack) {
+    if ControlModule::check_button_trigger(fighter.module_accessor, *CONTROL_PAD_BUTTON_SPECIAL) || ControlModule::check_button_trigger(fighter.module_accessor, *CONTROL_PAD_BUTTON_ATTACK) {
+        fighter.change_status(FIGHTER_KIRBY_STATUS_KIND_PACMAN_SPECIAL_N_SHOOT.into(), false.into());
+        return 1.into();
+    }
+    if ControlModule::get_pad_flag(fighter.module_accessor) != *FIGHTER_PAD_FLAG_SPECIAL_TRIGGER {
+        if ControlModule::get_pad_flag(fighter.module_accessor) != *FIGHTER_PAD_FLAG_ATTACK_TRIGGER {
+            if *PACMAN_SPECIAL_N_RANK_MAX <= charge_rank {
+                let max_hold_count = WorkModule::get_int(fighter.module_accessor, *FIGHTER_PACMAN_STATUS_SPECIAL_N_WORK_INT_MAX_HOLD_COUNT);
+                if max_hold_count == 1 {
+                    effect!(fighter, MA_MSC_EFFECT_REQUEST_FOLLOW, Hash40::new("pacman_fruit_max"), Hash40::new("havel"), 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, true, EFFECT_SUB_ATTRIBUTE_NONE, 0, 0);
+                    smash::app::FighterUtil::flash_eye_info(fighter.module_accessor);
+                }
+                let max_charge_frame = WorkModule::get_param_int(fighter.module_accessor, hash40("param_special_n"), hash40("max_charge_frame"));
+                if max_charge_frame <= max_hold_count {
+                    notify_event_msc_cmd!(fighter, Hash40::new_raw(0x22baf2b632));
+                    fighter.change_status(FIGHTER_KIRBY_STATUS_KIND_PACMAN_SPECIAL_N_CANCEL.into(), false.into());
+                    return 1.into();
+                }
+            }
+            if StatusModule::situation_kind(fighter.module_accessor) == *SITUATION_KIND_GROUND {
+                if fighter.sub_check_command_guard().get_bool() || /*fighter.is_pad_flag(PadFlag::GuardTrigger)*/ ControlModule::get_pad_flag(fighter.module_accessor) == *FIGHTER_PAD_FLAG_GUARD_TRIGGER {
+                    WorkModule::set_int(fighter.module_accessor, *FIGHTER_STATUS_KIND_WAIT, *FIGHTER_PACMAN_STATUS_SPECIAL_N_WORK_INT_NEXT_STATUS);
+                    WorkModule::on_flag(fighter.module_accessor, *FIGHTER_PACMAN_INSTANCE_WORK_ID_FLAG_SPECIAL_N_PULL_THROW);
+                    notify_event_msc_cmd!(fighter, Hash40::new_raw(0x22baf2b632));
+                    fighter.change_status(FIGHTER_KIRBY_STATUS_KIND_PACMAN_SPECIAL_N_CANCEL.into(), false.into());
+                    return 1.into();
+                }
+                if fighter.sub_check_jump_in_charging().get_bool() {
+                    WorkModule::set_int(fighter.module_accessor, *FIGHTER_STATUS_KIND_JUMP_SQUAT, *FIGHTER_PACMAN_STATUS_SPECIAL_N_WORK_INT_NEXT_STATUS);
+                    WorkModule::on_flag(fighter.module_accessor, *FIGHTER_PACMAN_INSTANCE_WORK_ID_FLAG_SPECIAL_N_PULL_THROW);
+                    notify_event_msc_cmd!(fighter, Hash40::new_raw(0x22baf2b632));
+                    fighter.change_status(FIGHTER_KIRBY_STATUS_KIND_PACMAN_SPECIAL_N_CANCEL.into(), true.into());
+                    return 1.into();
+                }
+                // roll transitions removed
+            }
+            else {
+                if fighter.sub_check_command_guard().get_bool() || /*fighter.is_pad_flag(PadFlag::GuardTrigger)*/ ControlModule::get_pad_flag(fighter.module_accessor) == *FIGHTER_PAD_FLAG_GUARD_TRIGGER {
+                    WorkModule::set_int(fighter.module_accessor, *FIGHTER_STATUS_KIND_NONE, *FIGHTER_PACMAN_STATUS_SPECIAL_N_WORK_INT_NEXT_STATUS);
+                    WorkModule::on_flag(fighter.module_accessor, *FIGHTER_PACMAN_INSTANCE_WORK_ID_FLAG_SPECIAL_N_PULL_THROW);
+                    notify_event_msc_cmd!(fighter, Hash40::new_raw(0x22baf2b632));
+                    fighter.change_status(FIGHTER_KIRBY_STATUS_KIND_PACMAN_SPECIAL_N_CANCEL.into(), false.into());
+                    return 1.into();
+                }
+                if fighter.sub_check_jump_in_charging().get_bool() {
+                    WorkModule::set_int(fighter.module_accessor, *FIGHTER_STATUS_KIND_JUMP_AERIAL, *FIGHTER_PACMAN_STATUS_SPECIAL_N_WORK_INT_NEXT_STATUS);
+                    WorkModule::on_flag(fighter.module_accessor, *FIGHTER_PACMAN_INSTANCE_WORK_ID_FLAG_SPECIAL_N_PULL_THROW);
+                    notify_event_msc_cmd!(fighter, Hash40::new_raw(0x22baf2b632));
+                    fighter.change_status(FIGHTER_KIRBY_STATUS_KIND_PACMAN_SPECIAL_N_JUMP_CANCEL.into(), true.into());
+                    return 1.into();
+                }
+                // airdodge transition removed
+            }
+        }
+    }
+
+    return 0.into();
+}
+
+pub unsafe extern "C" fn special_n_hold_set_physics_1_kirby(fighter: &mut L2CFighterCommon) {
+    let mut sum_speed_y = KineticModule::get_sum_speed_y(fighter.module_accessor, *KINETIC_ENERGY_RESERVE_ATTRIBUTE_MAIN);
+    let speed_y_max = WorkModule::get_param_float(fighter.module_accessor, hash40("param_special_n"), hash40("speed_y_max"));
+    if speed_y_max < sum_speed_y {
+        sum_speed_y = speed_y_max;
+    }
+    let air_accel_y = WorkModule::get_param_float(fighter.module_accessor, hash40("air_accel_y"), 0);
+    let air_accel_y_mul = WorkModule::get_param_float(fighter.module_accessor, hash40("param_special_n"), hash40("air_accel_y_mul"));
+    let air_speed_y_stable = WorkModule::get_param_float(fighter.module_accessor, hash40("air_speed_y_stable"), 0);
+    let air_max_speed_y_mul = WorkModule::get_param_float(fighter.module_accessor, hash40("param_special_n"), hash40("air_max_speed_y_mul"));
+
+    sv_kinetic_energy!(reset_energy, fighter, *FIGHTER_KINETIC_ENERGY_ID_GRAVITY, *ENERGY_GRAVITY_RESET_TYPE_GRAVITY, 0.0, 0.0, 0.0, 0.0, 0.0);
+    sv_kinetic_energy!(set_speed, fighter, *FIGHTER_KINETIC_ENERGY_ID_GRAVITY, sum_speed_y);
+    sv_kinetic_energy!(set_accel, fighter, *FIGHTER_KINETIC_ENERGY_ID_GRAVITY, -(air_accel_y * air_accel_y_mul));
+    sv_kinetic_energy!(set_stable_speed, fighter, *FIGHTER_KINETIC_ENERGY_ID_GRAVITY, air_speed_y_stable * air_max_speed_y_mul);
+    KineticModule::enable_energy(fighter.module_accessor, *FIGHTER_KINETIC_ENERGY_ID_GRAVITY);
+
+    special_n_hold_set_physics_2_kirby(fighter);
+}
+
+//FUN_710002df20
+pub unsafe extern "C" fn special_n_hold_set_physics_2_kirby(fighter: &mut L2CFighterCommon) {
+    let mut sum_speed_x = KineticModule::get_sum_speed_x(fighter.module_accessor, *KINETIC_ENERGY_RESERVE_ATTRIBUTE_MAIN);
+    if StatusModule::situation_kind(fighter.module_accessor) == *SITUATION_KIND_AIR {
+        sv_kinetic_energy!(reset_energy, fighter, *FIGHTER_KINETIC_ENERGY_ID_STOP, *ENERGY_STOP_RESET_TYPE_AIR, 0.0, 0.0, 0.0, 0.0, 0.0);
+        sv_kinetic_energy!(set_speed, fighter, *FIGHTER_KINETIC_ENERGY_ID_STOP, sum_speed_x * 0.7, 0.0);
+        KineticModule::enable_energy(fighter.module_accessor, *FIGHTER_KINETIC_ENERGY_ID_STOP);
+        GroundModule::correct(fighter.module_accessor, GroundCorrectKind(*GROUND_CORRECT_KIND_AIR));
+    }
+    else {
+        sv_kinetic_energy!(reset_energy, fighter, *FIGHTER_KINETIC_ENERGY_ID_STOP, *ENERGY_STOP_RESET_TYPE_GROUND, 0.0, 0.0, 0.0, 0.0, 0.0);
+        sv_kinetic_energy!(set_speed, fighter, *FIGHTER_KINETIC_ENERGY_ID_STOP, sum_speed_x * 0.7, 0.0);
+        KineticModule::enable_energy(fighter.module_accessor, *FIGHTER_KINETIC_ENERGY_ID_STOP);
+        KineticModule::unable_energy(fighter.module_accessor, *FIGHTER_KINETIC_ENERGY_ID_GRAVITY);
+        GroundModule::correct(fighter.module_accessor, GroundCorrectKind(*GROUND_CORRECT_KIND_GROUND_CLIFF_STOP_ATTACK));
+    }
+
+    sv_kinetic_energy!(set_speed, fighter, *FIGHTER_KINETIC_ENERGY_ID_CONTROL, 0.0, 0.0);
+    sv_kinetic_energy!(controller_set_accel_x_add, fighter, 0.0);
+    KineticModule::unable_energy(fighter.module_accessor, *FIGHTER_KINETIC_ENERGY_ID_CONTROL);
+
+    sv_kinetic_energy!(set_speed, fighter, *FIGHTER_KINETIC_ENERGY_ID_MOTION, 0.0, 0.0);
+    KineticModule::unable_energy(fighter.module_accessor, *FIGHTER_KINETIC_ENERGY_ID_MOTION);
+}
+
+
+//FUN_710002ef60
+pub unsafe extern "C" fn special_n_hold_substatus_kirby(fighter: &mut L2CFighterCommon, param_2: L2CValue) -> L2CValue {
+    if param_2.get_bool() {
+        WorkModule::inc_int(fighter.module_accessor, *FIGHTER_PACMAN_STATUS_SPECIAL_N_WORK_INT_CHARGE_FRAME);
+        let charge_rank = WorkModule::get_int(fighter.module_accessor, *FIGHTER_PACMAN_INSTANCE_WORK_ID_INT_SPECIAL_N_CHARGE_RANK);
+        if *PACMAN_SPECIAL_N_RANK_MAX <= charge_rank {
+            WorkModule::inc_int(fighter.module_accessor, *FIGHTER_PACMAN_STATUS_SPECIAL_N_WORK_INT_MAX_HOLD_COUNT);
+        }
+    }
+
+    return 0.into()
+}
+
+
+
+
+
+
+//End of Status Shit
 
 
 
@@ -409,6 +515,14 @@ unsafe extern "C" fn pacman_ftilt_smash_script(fighter: &mut L2CAgentBase) {
 }
 
 unsafe extern "C" fn pacman_utilt_smash_script(fighter: &mut L2CAgentBase) {
+    sv_animcmd::frame(fighter.lua_state_agent, 1.0);
+    if macros::is_excute(fighter) {
+        MotionModule::set_rate(fighter.module_accessor, 2.0);
+    }
+    sv_animcmd::frame(fighter.lua_state_agent, 4.0);
+    if macros::is_excute(fighter) {
+        MotionModule::set_rate(fighter.module_accessor, 1.0);
+    }
     sv_animcmd::frame(fighter.lua_state_agent, 6.0);
     if macros::is_excute(fighter) {
         JostleModule::set_status(fighter.module_accessor, false);
@@ -447,8 +561,8 @@ unsafe extern "C" fn pacman_utilt_effect_script(fighter: &mut L2CAgentBase) {
 unsafe extern "C" fn pacman_dtilt_smash_script(fighter: &mut L2CAgentBase) {
     sv_animcmd::frame(fighter.lua_state_agent, 7.0);
     if macros::is_excute(fighter) {
-        macros::ATTACK(fighter, 0, 0, Hash40::new("top"), 8.1, 0, 50, 0, 25, 6.0, 0.0, 3.6, 5.5, None, None, None, 1.0, 1.0, *ATTACK_SETOFF_KIND_ON, *ATTACK_LR_CHECK_F, false, 2, 1.0, 0, false, false, false, false, true, *COLLISION_SITUATION_MASK_G, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_normal"), *ATTACK_SOUND_LEVEL_M, *COLLISION_SOUND_ATTR_PUNCH, *ATTACK_REGION_BODY);
-        macros::ATTACK(fighter, 1, 0, Hash40::new("top"), 8.1, 330, 80, 0, 25, 6.0, 0.0, 3.6, 5.5, None, None, None, 1.0, 1.0, *ATTACK_SETOFF_KIND_ON, *ATTACK_LR_CHECK_F, false, 2, 0.0, 0, false, false, false, false, true, *COLLISION_SITUATION_MASK_A, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_normal"), *ATTACK_SOUND_LEVEL_M, *COLLISION_SOUND_ATTR_PUNCH, *ATTACK_REGION_BODY);  
+        macros::ATTACK(fighter, 0, 0, Hash40::new("top"), 8.8, 0, 50, 0, 25, 6.0, 0.0, 3.6, 5.5, None, None, None, 1.0, 1.0, *ATTACK_SETOFF_KIND_ON, *ATTACK_LR_CHECK_F, false, 2, 1.0, 0, false, false, false, false, true, *COLLISION_SITUATION_MASK_G, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_normal"), *ATTACK_SOUND_LEVEL_M, *COLLISION_SOUND_ATTR_PUNCH, *ATTACK_REGION_BODY);
+        macros::ATTACK(fighter, 1, 0, Hash40::new("top"), 8.8, 330, 80, 0, 25, 6.0, 0.0, 3.6, 5.5, None, None, None, 1.0, 1.0, *ATTACK_SETOFF_KIND_ON, *ATTACK_LR_CHECK_F, false, 2, 0.0, 0, false, false, false, false, true, *COLLISION_SITUATION_MASK_A, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_normal"), *ATTACK_SOUND_LEVEL_M, *COLLISION_SOUND_ATTR_PUNCH, *ATTACK_REGION_BODY);  
         AttackModule::set_attack_height_all(fighter.module_accessor, AttackHeight(*ATTACK_HEIGHT_LOW), false);
     }
     sv_animcmd::wait(fighter.lua_state_agent, 4.0);
@@ -478,7 +592,7 @@ unsafe extern "C" fn pacman_fsmash_smash_script(fighter: &mut L2CAgentBase) {
     }
     sv_animcmd::wait(fighter.lua_state_agent, 3.0);
     if macros::is_excute(fighter) {
-        macros::ATTACK(fighter, 0, 0, Hash40::new("ghost1"), 11.1, 361, 107, 0, 46, 6.3, 0.0, 5.4, 0.0, Some(0.0), Some(4.2), Some(0.0), 1.0, 1.0, *ATTACK_SETOFF_KIND_THRU, *ATTACK_LR_CHECK_F, false, 0, 0.0, 0, false, false, false, false, true, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_normal"), *ATTACK_SOUND_LEVEL_M, *COLLISION_SOUND_ATTR_PUNCH, *ATTACK_REGION_NONE);
+        macros::ATTACK(fighter, 0, 0, Hash40::new("ghost1"), 12.1, 361, 107, 0, 46, 6.3, 0.0, 5.4, 0.0, Some(0.0), Some(4.2), Some(0.0), 1.0, 1.0, *ATTACK_SETOFF_KIND_THRU, *ATTACK_LR_CHECK_F, false, 0, 0.0, 0, false, false, false, false, true, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_normal"), *ATTACK_SOUND_LEVEL_M, *COLLISION_SOUND_ATTR_PUNCH, *ATTACK_REGION_NONE);
         AttackModule::clear(fighter.module_accessor, 1, false);
     }
     sv_animcmd::wait(fighter.lua_state_agent, 11.0);
@@ -555,8 +669,8 @@ unsafe extern "C" fn pacman_dsmash_smash_script(fighter: &mut L2CAgentBase) {
     }
     sv_animcmd::frame(fighter.lua_state_agent, 15.0);
     if macros::is_excute(fighter) {
-        macros::ATTACK(fighter, 0, 0, Hash40::new("ghost1"), 13.0, 30, 94, 0, 30, 6.7, 0.0, 5.8, 0.0, Some(0.0), Some(5.3), Some(0.0), 1.0, 1.0, *ATTACK_SETOFF_KIND_THRU, *ATTACK_LR_CHECK_POS, false, 0, 0.0, 0, false, false, false, false, true, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_normal"), *ATTACK_SOUND_LEVEL_L, *COLLISION_SOUND_ATTR_PUNCH, *ATTACK_REGION_NONE);
-        macros::ATTACK(fighter, 1, 0, Hash40::new("ghost2"), 13.0, 30, 94, 0, 30, 6.7, 0.0, 5.8, 0.0, Some(0.0), Some(5.3), Some(0.0), 1.0, 1.0, *ATTACK_SETOFF_KIND_THRU, *ATTACK_LR_CHECK_POS, false, 0, 0.0, 0, false, false, false, false, true, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_normal"), *ATTACK_SOUND_LEVEL_L, *COLLISION_SOUND_ATTR_PUNCH, *ATTACK_REGION_NONE);
+        macros::ATTACK(fighter, 0, 0, Hash40::new("ghost1"), 13.0, 30, 100, 0, 30, 6.7, 0.0, 5.8, 0.0, Some(0.0), Some(5.3), Some(0.0), 1.0, 1.0, *ATTACK_SETOFF_KIND_THRU, *ATTACK_LR_CHECK_POS, false, 0, 0.0, 0, false, false, false, false, true, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_normal"), *ATTACK_SOUND_LEVEL_L, *COLLISION_SOUND_ATTR_PUNCH, *ATTACK_REGION_NONE);
+        macros::ATTACK(fighter, 1, 0, Hash40::new("ghost2"), 13.0, 30, 100, 0, 30, 6.7, 0.0, 5.8, 0.0, Some(0.0), Some(5.3), Some(0.0), 1.0, 1.0, *ATTACK_SETOFF_KIND_THRU, *ATTACK_LR_CHECK_POS, false, 0, 0.0, 0, false, false, false, false, true, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_normal"), *ATTACK_SOUND_LEVEL_L, *COLLISION_SOUND_ATTR_PUNCH, *ATTACK_REGION_NONE);
     }
     sv_animcmd::wait(fighter.lua_state_agent, 3.0);
     if macros::is_excute(fighter) {
@@ -880,7 +994,7 @@ unsafe extern "C" fn pacman_uthrow_smash_script(fighter: &mut L2CAgentBase) {
 unsafe extern "C" fn pacman_dthrow_smash_script(fighter: &mut L2CAgentBase) {
     if macros::is_excute(fighter) {
         macros::FT_LEAVE_NEAR_OTTOTTO(fighter, -2.5, 2.5);
-        macros::ATTACK_ABS(fighter, *FIGHTER_ATTACK_ABSOLUTE_KIND_THROW, 0, 4.0, 43, 55, 0, 60, 0.0, 1.0, *ATTACK_LR_CHECK_F, 0.0, true, Hash40::new("collision_attr_normal"), *ATTACK_SOUND_LEVEL_S, *COLLISION_SOUND_ATTR_NONE, *ATTACK_REGION_THROW);
+        macros::ATTACK_ABS(fighter, *FIGHTER_ATTACK_ABSOLUTE_KIND_THROW, 0, 4.0, 45, 70, 0, 60, 0.0, 1.0, *ATTACK_LR_CHECK_F, 0.0, true, Hash40::new("collision_attr_normal"), *ATTACK_SOUND_LEVEL_S, *COLLISION_SOUND_ATTR_NONE, *ATTACK_REGION_THROW);
         macros::ATTACK_ABS(fighter, *FIGHTER_ATTACK_ABSOLUTE_KIND_CATCH, 0, 3.0, 361, 100, 0, 60, 0.0, 1.0, *ATTACK_LR_CHECK_F, 0.0, true, Hash40::new("collision_attr_normal"), *ATTACK_SOUND_LEVEL_S, *COLLISION_SOUND_ATTR_NONE, *ATTACK_REGION_THROW);
     }
     sv_animcmd::frame(fighter.lua_state_agent, 10.0);
@@ -1187,6 +1301,7 @@ unsafe extern "C" fn pacman_uptaunt_script(fighter: &mut L2CAgentBase) {
 pub fn install() {
     Agent::new("pacman")
     .on_line(Main, pacman_frame) //opff
+    .status(Main, *FIGHTER_PACMAN_STATUS_KIND_SPECIAL_N_HOLD, pacman_neutralb_hold_status_main)
     .game_acmd("game_squatf", pacman_squatf_smash_script, Low)
     .game_acmd("game_squatb", pacman_squatb_smash_script, Low)
     .game_acmd("game_attack11", pacman_jab_smash_script, Low)
@@ -1228,6 +1343,10 @@ pub fn install() {
     .game_acmd("game_appealhir", pacman_uptaunt_script, Low)
     .install();
 
+    Agent::new("kirby")
+    .status(Main, *FIGHTER_KIRBY_STATUS_KIND_PACMAN_SPECIAL_N_HOLD, pacman_neutralb_hold_status_main_kirby)
+    .install();
+
     Agent::new("pacman_trampoline")
     .game_acmd("game_break", trampoline_break, Low)
     .install();
@@ -1243,5 +1362,4 @@ pub fn install() {
     .game_acmd("game_shootup", hydrantwater_shoot_up, Low)
     .effect_acmd("effect_shootup", hydrantwater_shoot_up_effect, Low)
     .install();
-
 }

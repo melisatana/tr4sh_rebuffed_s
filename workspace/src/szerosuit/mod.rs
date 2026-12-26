@@ -157,6 +157,7 @@ unsafe extern "C" fn szerosuit_jab_smash_script(fighter: &mut L2CAgentBase) {
     sv_animcmd::frame(fighter.lua_state_agent, 7.0);
     if macros::is_excute(fighter) {
         WorkModule::on_flag(fighter.module_accessor, *FIGHTER_STATUS_ATTACK_FLAG_ENABLE_RESTART);
+        MotionModule::set_rate(fighter.module_accessor, 1.25);
     }
 }
 
@@ -177,6 +178,7 @@ unsafe extern "C" fn szerosuit_jab2_smash_script(fighter: &mut L2CAgentBase) {
     sv_animcmd::frame(fighter.lua_state_agent, 5.0);
     if macros::is_excute(fighter) {
         WorkModule::on_flag(fighter.module_accessor, *FIGHTER_STATUS_ATTACK_FLAG_ENABLE_COMBO);
+        MotionModule::set_rate(fighter.module_accessor, 1.2);
     }
 }   
 

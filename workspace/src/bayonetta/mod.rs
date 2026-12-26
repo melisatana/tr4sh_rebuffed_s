@@ -113,6 +113,7 @@ unsafe extern "C" fn bayonetta_frame(fighter: &mut L2CFighterCommon) {
         if [*FIGHTER_BAYONETTA_STATUS_KIND_ATTACK_AIR_F].contains(&status) {
             if AttackModule::is_infliction_status(fighter.module_accessor, *COLLISION_KIND_MASK_HIT) && AttackModule::is_infliction(fighter.module_accessor, *COLLISION_KIND_MASK_HIT) == false {
                 WorkModule::enable_transition_term(fighter.module_accessor, *FIGHTER_STATUS_TRANSITION_TERM_ID_CONT_SPECIAL_S);
+                WorkModule::enable_transition_term(fighter.module_accessor, *FIGHTER_STATUS_TRANSITION_TERM_ID_CONT_SPECIAL_HI);
                 fighter.sub_transition_group_check_air_special();
             }
         }
@@ -601,11 +602,11 @@ unsafe extern "C" fn bayonetta_fsmash3_smash_script(fighter: &mut L2CAgentBase) 
 
 unsafe extern "C" fn weavearm_fsmash(fighter: &mut L2CAgentBase) {
     if macros::is_excute(fighter) {
-        VisibilityModule::set_int64(fighter.module_accessor, Hash40::new("body").hash as i64, Hash40::new("body_hide").hash as i64);
+        VisibilityModule::set_int64(fighter.module_accessor, (Hash40::new("body").hash as i64).try_into().unwrap(), (Hash40::new("body_hide").hash as i64).try_into().unwrap());
     }
     sv_animcmd::frame(fighter.lua_state_agent, 8.0);
     if macros::is_excute(fighter) {
-        VisibilityModule::set_int64(fighter.module_accessor, Hash40::new("body").hash as i64, Hash40::new("body_show").hash as i64);
+        VisibilityModule::set_int64(fighter.module_accessor, (Hash40::new("body").hash as i64).try_into().unwrap(), (Hash40::new("body_show").hash as i64).try_into().unwrap());
     }
     sv_animcmd::frame(fighter.lua_state_agent, 9.0);
     if macros::is_excute(fighter) {
@@ -630,11 +631,11 @@ unsafe extern "C" fn weavearm_fsmash(fighter: &mut L2CAgentBase) {
 
 unsafe extern "C" fn weavearm_fsmashhi(fighter: &mut L2CAgentBase) {
     if macros::is_excute(fighter) {
-        VisibilityModule::set_int64(fighter.module_accessor, Hash40::new("body").hash as i64, Hash40::new("body_hide").hash as i64);
+        VisibilityModule::set_int64(fighter.module_accessor, (Hash40::new("body").hash as i64).try_into().unwrap(), (Hash40::new("body_hide").hash as i64).try_into().unwrap());
     }
     sv_animcmd::frame(fighter.lua_state_agent, 8.0);
     if macros::is_excute(fighter) {
-        VisibilityModule::set_int64(fighter.module_accessor, Hash40::new("body").hash as i64, Hash40::new("body_show").hash as i64);
+        VisibilityModule::set_int64(fighter.module_accessor, (Hash40::new("body").hash as i64).try_into().unwrap(), (Hash40::new("body_show").hash as i64).try_into().unwrap());
     }
     sv_animcmd::frame(fighter.lua_state_agent, 9.0);
     if macros::is_excute(fighter) {
@@ -659,11 +660,11 @@ unsafe extern "C" fn weavearm_fsmashhi(fighter: &mut L2CAgentBase) {
 
 unsafe extern "C" fn weavearm_fsmashlw(fighter: &mut L2CAgentBase) {
     if macros::is_excute(fighter) {
-        VisibilityModule::set_int64(fighter.module_accessor, Hash40::new("body").hash as i64, Hash40::new("body_hide").hash as i64);
+        VisibilityModule::set_int64(fighter.module_accessor, (Hash40::new("body").hash as i64).try_into().unwrap(), (Hash40::new("body_hide").hash as i64).try_into().unwrap());
     }
     sv_animcmd::frame(fighter.lua_state_agent, 8.0);
     if macros::is_excute(fighter) {
-        VisibilityModule::set_int64(fighter.module_accessor, Hash40::new("body").hash as i64, Hash40::new("body_show").hash as i64);
+        VisibilityModule::set_int64(fighter.module_accessor, (Hash40::new("body").hash as i64).try_into().unwrap(), (Hash40::new("body_show").hash as i64).try_into().unwrap());
     }
     sv_animcmd::frame(fighter.lua_state_agent, 9.0);
     if macros::is_excute(fighter) {
@@ -743,11 +744,11 @@ unsafe extern "C" fn bayonetta_usmash_smash_script(fighter: &mut L2CAgentBase) {
 
 unsafe extern "C" fn weavearm_usmash(fighter: &mut L2CAgentBase) {
     if macros::is_excute(fighter) {
-        VisibilityModule::set_int64(fighter.module_accessor, Hash40::new("body").hash as i64, Hash40::new("body_hide").hash as i64);
+        VisibilityModule::set_int64(fighter.module_accessor, (Hash40::new("body").hash as i64).try_into().unwrap(), (Hash40::new("body_hide").hash as i64).try_into().unwrap());
     }
     sv_animcmd::frame(fighter.lua_state_agent, 8.0);
     if macros::is_excute(fighter) {
-        VisibilityModule::set_int64(fighter.module_accessor, Hash40::new("body").hash as i64, Hash40::new("body_show").hash as i64);
+        VisibilityModule::set_int64(fighter.module_accessor, (Hash40::new("body").hash as i64).try_into().unwrap(), (Hash40::new("body_show").hash as i64).try_into().unwrap());
     }
     sv_animcmd::frame(fighter.lua_state_agent, 11.0);
     if macros::is_excute(fighter) {
@@ -844,7 +845,7 @@ unsafe extern "C" fn bayonetta_dsmash_smash_script(fighter: &mut L2CAgentBase) {
 
 unsafe extern "C" fn weaveleg_dsmash(fighter: &mut L2CAgentBase) {
     if macros::is_excute(fighter) {
-        VisibilityModule::set_int64(fighter.module_accessor, Hash40::new("body").hash as i64, Hash40::new("body_hide").hash as i64);
+        VisibilityModule::set_int64(fighter.module_accessor, (Hash40::new("body").hash as i64).try_into().unwrap(), (Hash40::new("body_hide").hash as i64).try_into().unwrap());
     }
     sv_animcmd::frame(fighter.lua_state_agent, 2.0);
     if macros::is_excute(fighter) {
@@ -853,7 +854,7 @@ unsafe extern "C" fn weaveleg_dsmash(fighter: &mut L2CAgentBase) {
     sv_animcmd::frame(fighter.lua_state_agent, 14.0);
     if macros::is_excute(fighter) {
         MotionModule::set_rate(fighter.module_accessor, 1.0);
-        VisibilityModule::set_int64(fighter.module_accessor, Hash40::new("body").hash as i64, Hash40::new("body_show").hash as i64);
+        VisibilityModule::set_int64(fighter.module_accessor, (Hash40::new("body").hash as i64).try_into().unwrap(), (Hash40::new("body_show").hash as i64).try_into().unwrap());
     }
     sv_animcmd::frame(fighter.lua_state_agent, 16.0);
     if macros::is_excute(fighter) {
@@ -1044,9 +1045,9 @@ unsafe extern "C" fn bayonetta_fair3_smash_script(fighter: &mut L2CAgentBase) {
     }
     sv_animcmd::frame(fighter.lua_state_agent, 12.0);
     if macros::is_excute(fighter) {
-        macros::ATTACK(fighter, 0, 0, Hash40::new("kneer"), 7.8, 54, 105, 0, 30, 4.2, -5.0, 0.0, 0.0, None, None, None, 1.5, 1.0, *ATTACK_SETOFF_KIND_ON, *ATTACK_LR_CHECK_F, false, 0, 0.0, 0, false, false, false, false, true, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_normal"), *ATTACK_SOUND_LEVEL_L, *COLLISION_SOUND_ATTR_KICK, *ATTACK_REGION_KICK);
-        macros::ATTACK(fighter, 1, 0, Hash40::new("kneer"), 7.8, 54, 105, 0, 30, 6.2, 1.0, 0.0, 0.0, None, None, None, 1.5, 1.0, *ATTACK_SETOFF_KIND_ON, *ATTACK_LR_CHECK_F, false, 0, 0.0, 0, false, false, false, false, true, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_normal"), *ATTACK_SOUND_LEVEL_L, *COLLISION_SOUND_ATTR_KICK, *ATTACK_REGION_KICK);
-        macros::ATTACK(fighter, 2, 0, Hash40::new("kneer"), 7.8, 54, 105, 0, 30, 6.2, 5.5, 0.0, 0.0, None, None, None, 1.5, 1.0, *ATTACK_SETOFF_KIND_ON, *ATTACK_LR_CHECK_F, false, 0, 0.0, 0, false, false, false, false, true, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_normal"), *ATTACK_SOUND_LEVEL_L, *COLLISION_SOUND_ATTR_KICK, *ATTACK_REGION_KICK);
+        macros::ATTACK(fighter, 0, 0, Hash40::new("kneer"), 7.8, 54, 105, 0, 30, 4.2, -5.0, 0.0, 0.0, None, None, None, 1.3, 1.0, *ATTACK_SETOFF_KIND_ON, *ATTACK_LR_CHECK_F, false, 0, 0.0, 0, false, false, false, false, true, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_normal"), *ATTACK_SOUND_LEVEL_L, *COLLISION_SOUND_ATTR_KICK, *ATTACK_REGION_KICK);
+        macros::ATTACK(fighter, 1, 0, Hash40::new("kneer"), 7.8, 54, 105, 0, 30, 6.2, 1.0, 0.0, 0.0, None, None, None, 1.3, 1.0, *ATTACK_SETOFF_KIND_ON, *ATTACK_LR_CHECK_F, false, 0, 0.0, 0, false, false, false, false, true, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_normal"), *ATTACK_SOUND_LEVEL_L, *COLLISION_SOUND_ATTR_KICK, *ATTACK_REGION_KICK);
+        macros::ATTACK(fighter, 2, 0, Hash40::new("kneer"), 7.8, 54, 105, 0, 30, 6.2, 5.5, 0.0, 0.0, None, None, None, 1.3, 1.0, *ATTACK_SETOFF_KIND_ON, *ATTACK_LR_CHECK_F, false, 0, 0.0, 0, false, false, false, false, true, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_normal"), *ATTACK_SOUND_LEVEL_L, *COLLISION_SOUND_ATTR_KICK, *ATTACK_REGION_KICK);
     }
     sv_animcmd::wait(fighter.lua_state_agent, 5.0);
     if macros::is_excute(fighter) {

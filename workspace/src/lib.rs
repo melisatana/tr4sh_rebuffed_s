@@ -1,4 +1,4 @@
-#![feature(concat_idents)]
+//#![feature(concat_idents)]
 #![feature(proc_macro_hygiene)]
 //#![feature()]
 //#![feature(asm)]
@@ -13,6 +13,7 @@ mod link;
 mod samus;
 mod samusd;
 mod kirby;
+mod kirby_commands;
 mod sonic;
 mod fox;
 mod pikachu;
@@ -148,6 +149,7 @@ pub extern "C" fn main() {
     samus::install();
     samusd::install();
     kirby::install();
+    kirby_commands::install();
     sonic::install();
     fox::install();
     pikachu::install();

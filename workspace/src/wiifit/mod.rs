@@ -729,7 +729,7 @@ unsafe extern "C" fn wiifit_downb_failure_smash_script(fighter: &mut L2CAgentBas
 
 pub fn install() {
 
-    smashline::update_weapon_count(*WEAPON_KIND_WIIFIT_SUNBULLET, 3);
+    smashline::update_weapon_count(*FIGHTER_KIND_WIIFIT, *WEAPON_KIND_WIIFIT_SUNBULLET, 3);
     
     Agent::new("wiifit")
     .on_line(Main, wiifit_frame) //opff

@@ -304,7 +304,7 @@ unsafe fn set_fighter_status_data_hook(boma: &mut BattleObjectModuleAccessor, ar
         || boma.kind() == *FIGHTER_KIND_LINK && boma.is_status_one_of(&[*FIGHTER_STATUS_KIND_SPECIAL_LW, *FIGHTER_LINK_STATUS_KIND_SPECIAL_LW_BLAST]) 
         || boma.kind() == *FIGHTER_KIND_SAMUS && boma.is_status_one_of(&[*FIGHTER_STATUS_KIND_SPECIAL_S, *FIGHTER_SAMUS_STATUS_KIND_SPECIAL_S1G, *FIGHTER_SAMUS_STATUS_KIND_SPECIAL_S1A, *FIGHTER_SAMUS_STATUS_KIND_SPECIAL_S2G, *FIGHTER_SAMUS_STATUS_KIND_SPECIAL_S2A])
         || boma.kind() == *FIGHTER_KIND_SAMUSD && boma.is_status_one_of(&[*FIGHTER_STATUS_KIND_SPECIAL_S, *FIGHTER_SAMUS_STATUS_KIND_SPECIAL_S1G, *FIGHTER_SAMUS_STATUS_KIND_SPECIAL_S1A, *FIGHTER_SAMUS_STATUS_KIND_SPECIAL_S2G, *FIGHTER_SAMUS_STATUS_KIND_SPECIAL_S2A])
-        || boma.kind() == *FIGHTER_KIND_KIRBY && boma.is_status_one_of(&[*FIGHTER_STATUS_KIND_SPECIAL_S])
+        || boma.kind() == *FIGHTER_KIND_KIRBY && boma.is_status_one_of(&[*FIGHTER_STATUS_KIND_SPECIAL_N, *FIGHTER_KIRBY_STATUS_KIND_PACMAN_SPECIAL_N, *FIGHTER_KIRBY_STATUS_KIND_CAPTAIN_SPECIAL_N, *FIGHTER_KIRBY_STATUS_KIND_GANON_SPECIAL_N, *FIGHTER_KIRBY_STATUS_KIND_PZENIGAME_SPECIAL_N, *FIGHTER_KIRBY_STATUS_KIND_LITTLEMAC_SPECIAL_N, *FIGHTER_KIRBY_STATUS_KIND_LITTLEMAC_SPECIAL_N_START, *FIGHTER_KIRBY_STATUS_KIND_MIIFIGHTER_SPECIAL_N, *FIGHTER_STATUS_KIND_SPECIAL_S])
         || boma.kind() == *FIGHTER_KIND_PURIN && boma.is_status_one_of(&[*FIGHTER_STATUS_KIND_SPECIAL_N, *FIGHTER_STATUS_KIND_SPECIAL_HI, *FIGHTER_STATUS_KIND_SPECIAL_LW])
         || boma.kind() == *FIGHTER_KIND_CAPTAIN && boma.is_status_one_of(&[*FIGHTER_STATUS_KIND_SPECIAL_N, *FIGHTER_STATUS_KIND_SPECIAL_LW])
 
@@ -321,7 +321,7 @@ unsafe fn set_fighter_status_data_hook(boma: &mut BattleObjectModuleAccessor, ar
         || boma.kind() == *FIGHTER_KIND_IKE && boma.is_status_one_of(&[*FIGHTER_STATUS_KIND_SPECIAL_LW])
         || boma.kind() == *FIGHTER_KIND_LUCARIO && boma.is_status_one_of(&[*FIGHTER_STATUS_KIND_SPECIAL_LW])
         || boma.kind() == *FIGHTER_KIND_PIKMIN && boma.is_status_one_of(&[*FIGHTER_STATUS_KIND_SPECIAL_LW])
-        || boma.kind() == *FIGHTER_KIND_DEDEDE && boma.is_status_one_of(&[*FIGHTER_STATUS_KIND_SPECIAL_S])
+        || boma.kind() == *FIGHTER_KIND_DEDEDE && boma.is_status_one_of(&[*FIGHTER_STATUS_KIND_SPECIAL_S, *FIGHTER_STATUS_KIND_SPECIAL_LW, *FIGHTER_DEDEDE_STATUS_KIND_SPECIAL_LW_ATTACK])
         || boma.kind() == *FIGHTER_KIND_PZENIGAME && boma.is_status_one_of(&[*FIGHTER_STATUS_KIND_SPECIAL_N])
         || boma.kind() == *FIGHTER_KIND_SNAKE && boma.is_status_one_of(&[*FIGHTER_STATUS_KIND_SPECIAL_HI])
         || boma.kind() == *FIGHTER_KIND_WARIO && boma.is_status_one_of(&[*FIGHTER_STATUS_KIND_SPECIAL_LW])
@@ -345,7 +345,7 @@ unsafe fn set_fighter_status_data_hook(boma: &mut BattleObjectModuleAccessor, ar
         || boma.kind() == *FIGHTER_KIND_KROOL && boma.is_status_one_of(&[*FIGHTER_STATUS_KIND_SPECIAL_HI, *FIGHTER_STATUS_KIND_SPECIAL_LW])
         || boma.kind() == *FIGHTER_KIND_JACK && boma.is_status_one_of(&[*FIGHTER_STATUS_KIND_SPECIAL_LW])
         || boma.kind() == *FIGHTER_KIND_BRAVE && boma.is_status_one_of(&[*FIGHTER_STATUS_KIND_SPECIAL_HI, *FIGHTER_STATUS_KIND_SPECIAL_LW])
-        || boma.kind() == *FIGHTER_KIND_MASTER && boma.is_status_one_of(&[*FIGHTER_STATUS_KIND_SPECIAL_S])
+        || boma.kind() == *FIGHTER_KIND_MASTER && boma.is_status_one_of(&[*FIGHTER_STATUS_KIND_SPECIAL_S, *FIGHTER_STATUS_KIND_SPECIAL_LW])
         || boma.kind() == *FIGHTER_KIND_TRAIL && boma.is_status_one_of(&[*FIGHTER_STATUS_KIND_SPECIAL_LW])
         || boma.kind() == *FIGHTER_KIND_EDGE && boma.is_status_one_of(&[*FIGHTER_STATUS_KIND_SPECIAL_LW])
         {
@@ -383,7 +383,6 @@ unsafe fn can_jab1_cancel_to_utilt(fighter: &mut L2CFighterCommon) -> bool {
 unsafe fn can_jab1_cancel_to_dtilt(fighter: &mut L2CFighterCommon) -> bool {
     let fighter_kind = WorkModule::get_int(fighter.module_accessor, *FIGHTER_INSTANCE_WORK_ID_INT_KIND);
     if [
-        *FIGHTER_KIND_KIRBY, 
         *FIGHTER_KIND_DOLLY, 
         *FIGHTER_KIND_PACMAN, 
         *FIGHTER_KIND_ROBOT, 
@@ -451,7 +450,6 @@ unsafe fn can_jab2_cancel_to_utilt(fighter: &mut L2CFighterCommon) -> bool {
 unsafe fn can_jab2_cancel_to_dtilt(fighter: &mut L2CFighterCommon) -> bool {
     let fighter_kind = WorkModule::get_int(fighter.module_accessor, *FIGHTER_INSTANCE_WORK_ID_INT_KIND);
     if [
-        *FIGHTER_KIND_KIRBY, 
         *FIGHTER_KIND_DONKEY, 
         *FIGHTER_KIND_DOLLY, 
         *FIGHTER_KIND_PACMAN, 
@@ -596,7 +594,7 @@ pub unsafe extern "C" fn global_fighter_frame(fighter : &mut L2CFighterCommon) {
         }
 
         //DACUS (allows dash attacks to cancel into Up/Down Smash) 
-        if MotionModule::motion_kind(module_accessor) == hash40("attack_dash") && MotionModule::frame(module_accessor) <= (9.0) {
+        if (MotionModule::motion_kind(module_accessor) == hash40("attack_dash") || MotionModule::motion_kind(fighter.module_accessor) == hash40("ness_attack_dash")) && MotionModule::frame(module_accessor) <= (9.0) {
             if sticky > 0.5 && ControlModule::check_button_on(fighter.module_accessor, *CONTROL_PAD_BUTTON_ATTACK) {
                 StatusModule::change_status_request_from_script(module_accessor, *FIGHTER_STATUS_KIND_ATTACK_HI4_START, false);
             }
@@ -609,7 +607,7 @@ pub unsafe extern "C" fn global_fighter_frame(fighter : &mut L2CFighterCommon) {
         if MotionModule::motion_kind(module_accessor) == hash40("dash") && MotionModule::frame(module_accessor) <= (15.0) {
             if stickx_directional < -0.5 && sticky > 0.65 { //-0.5
                 StatusModule::change_status_request_from_script(module_accessor, *FIGHTER_STATUS_KIND_TURN, false);
-                println!("Perfect pivot lets go!");
+                //println!("Perfect pivot lets go!");
             };
         };
 
@@ -617,7 +615,7 @@ pub unsafe extern "C" fn global_fighter_frame(fighter : &mut L2CFighterCommon) {
         if MotionModule::motion_kind(module_accessor) == hash40("turn_dash") && MotionModule::frame(module_accessor) <= (15.0) {
             if stickx_directional < -0.5 && sticky > 0.65 { //-0.5
                 StatusModule::change_status_request_from_script(module_accessor, *FIGHTER_STATUS_KIND_TURN, false);
-                println!("Perfect pivot lets go!");
+                //println!("Perfect pivot lets go!");
             };
         };
 
@@ -928,6 +926,24 @@ pub unsafe extern "C" fn global_fighter_frame(fighter : &mut L2CFighterCommon) {
                MotionModule::change_motion(fighter.module_accessor, Hash40::new("item_light_throw_air_f4"), 0.0, 1.0, false, 0.0, false, false);
             }
         }
+
+        //Glide Toss?
+        /*if [*FIGHTER_STATUS_KIND_ESCAPE_F, *FIGHTER_STATUS_KIND_ESCAPE_B].contains(&status) {
+            if MotionModule::frame(fighter.module_accessor) <= 7.0 {
+                WorkModule::enable_transition_term(fighter.module_accessor, *FIGHTER_STATUS_TRANSITION_TERM_ID_CONT_ITEM_THROW);
+                WorkModule::enable_transition_term(fighter.module_accessor, *FIGHTER_STATUS_TRANSITION_TERM_ID_CONT_ITEM_THROW_FORCE);
+                fighter.sub_transition_group_check_ground_item();
+            }
+        }*/
+
+        //Force a grab if Shield + A is pressed
+        if [*FIGHTER_STATUS_KIND_GUARD, *FIGHTER_STATUS_KIND_GUARD_ON].contains(&status) {
+            if ItemModule::is_have_item(fighter.module_accessor, 0) && (ControlModule::check_button_on(fighter.module_accessor, *CONTROL_PAD_BUTTON_ATTACK) && !ControlModule::check_button_on(fighter.module_accessor, *CONTROL_PAD_BUTTON_CATCH)) {
+                WorkModule::enable_transition_term(fighter.module_accessor, *FIGHTER_STATUS_TRANSITION_TERM_ID_CONT_CATCH);
+                fighter.sub_transition_group_check_ground_catch();
+            }
+        }
+        
 
 
 

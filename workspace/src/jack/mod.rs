@@ -11,15 +11,32 @@ use smash::hash40;
 use crate::custom::global_fighter_frame;
 use smashline::Priority::*;
 
+pub const FIGHTER_JACK_INSTANCE_WORK_ID_FLAG_UP_ANGLE : i32 = 0x200000EB;
+pub const FIGHTER_JACK_INSTANCE_WORK_ID_FLAG_DOWN_ANGLE : i32 = 0x200000EC;
+pub const WEAPON_JACK_DOYLE_INSTANCE_WORK_ID_FLAG_UP_ANGLE : i32 = 0x2000001B;
+pub const WEAPON_JACK_DOYLE_INSTANCE_WORK_ID_FLAG_DOWN_ANGLE : i32 = 0x2000001C;
+
 // A Once-Per-Fighter-Frame that only applies to Joker
 unsafe extern "C" fn jack_frame(fighter: &mut L2CFighterCommon) {
     unsafe {
         global_fighter_frame(fighter);
+        let entry_id = WorkModule::get_int(fighter.module_accessor, *FIGHTER_INSTANCE_WORK_ID_INT_ENTRY_ID) as usize;
         let status = StatusModule::status_kind(fighter.module_accessor);
+        let stickx = ControlModule::get_stick_x(fighter.module_accessor);
         let sticky = ControlModule::get_stick_y(fighter.module_accessor);
+        let hitlag_frame = WorkModule::get_int(fighter.module_accessor, *FIGHTER_INSTANCE_WORK_ID_INT_HIT_STOP_ATTACK_SUSPEND_FRAME);
+        
 
         //println!("Looking cool, Joker! Σ(´・ω・｀)");
 
+
+        if status == *FIGHTER_STATUS_KIND_ATTACK_LW3 {
+            if AttackModule::is_infliction_status(fighter.module_accessor, *COLLISION_KIND_MASK_HIT) 
+            && AttackModule::is_infliction(fighter.module_accessor, *COLLISION_KIND_MASK_HIT) == false 
+            && hitlag_frame <= 0  {
+                CancelModule::enable_cancel(fighter.module_accessor);
+            }
+        }
 
         if [*FIGHTER_JACK_STATUS_KIND_SPECIAL_N_BARRAGE, *FIGHTER_JACK_STATUS_KIND_SPECIAL_N_BARRAGE_START].contains(&status) {
             if sticky <= -0.5 {
@@ -31,6 +48,33 @@ unsafe extern "C" fn jack_frame(fighter: &mut L2CFighterCommon) {
         }
 
 
+        if status == *FIGHTER_STATUS_KIND_SPECIAL_S {
+            if sticky >= 0.5 {
+                WorkModule::on_flag(fighter.module_accessor, FIGHTER_JACK_INSTANCE_WORK_ID_FLAG_UP_ANGLE);
+                WorkModule::off_flag(fighter.module_accessor, FIGHTER_JACK_INSTANCE_WORK_ID_FLAG_DOWN_ANGLE);
+            }
+            if sticky <= -0.5 {
+                WorkModule::off_flag(fighter.module_accessor, FIGHTER_JACK_INSTANCE_WORK_ID_FLAG_UP_ANGLE);
+                WorkModule::on_flag(fighter.module_accessor, FIGHTER_JACK_INSTANCE_WORK_ID_FLAG_DOWN_ANGLE);
+            }
+            if stickx >= 0.5 || stickx <= -0.5 || MotionModule::frame(fighter.module_accessor) >= (17.0) {
+                WorkModule::off_flag(fighter.module_accessor, FIGHTER_JACK_INSTANCE_WORK_ID_FLAG_UP_ANGLE);
+                WorkModule::off_flag(fighter.module_accessor, FIGHTER_JACK_INSTANCE_WORK_ID_FLAG_DOWN_ANGLE);
+            }
+        }
+
+        if status != *FIGHTER_STATUS_KIND_SPECIAL_S {
+            WorkModule::off_flag(fighter.module_accessor, FIGHTER_JACK_INSTANCE_WORK_ID_FLAG_UP_ANGLE);
+            WorkModule::off_flag(fighter.module_accessor, FIGHTER_JACK_INSTANCE_WORK_ID_FLAG_DOWN_ANGLE);
+        }
+
+        if sv_information::is_ready_go() == false || [*FIGHTER_STATUS_KIND_WIN, *FIGHTER_STATUS_KIND_LOSE, *FIGHTER_STATUS_KIND_DEAD].contains(&status) {
+			WorkModule::off_flag(fighter.module_accessor, FIGHTER_JACK_INSTANCE_WORK_ID_FLAG_UP_ANGLE);
+            WorkModule::off_flag(fighter.module_accessor, FIGHTER_JACK_INSTANCE_WORK_ID_FLAG_DOWN_ANGLE);
+		}
+
+
+
         if status == *FIGHTER_JACK_STATUS_KIND_SPECIAL_LW_ENDURE {
             if ControlModule::check_button_trigger(fighter.module_accessor, *CONTROL_PAD_BUTTON_JUMP) {
                 StatusModule::change_status_request_from_script(fighter.module_accessor, *FIGHTER_JACK_STATUS_KIND_SPECIAL_N_JUMP, false);
@@ -39,6 +83,38 @@ unsafe extern "C" fn jack_frame(fighter: &mut L2CFighterCommon) {
 
 
     }
+}
+
+pub unsafe extern "C" fn arsene_frame(weapon : &mut L2CFighterBase) {
+    let owner_module_accessor = &mut *sv_battle_object::module_accessor((WorkModule::get_int(weapon.module_accessor, *WEAPON_INSTANCE_WORK_ID_INT_LINK_OWNER)) as u32);
+    let entry_id = WorkModule::get_int(weapon.module_accessor, *FIGHTER_INSTANCE_WORK_ID_INT_ENTRY_ID) as usize;
+    let status = StatusModule::status_kind(weapon.module_accessor);
+    let stickx = ControlModule::get_stick_x(owner_module_accessor);
+    let sticky = ControlModule::get_stick_y(owner_module_accessor);
+    
+
+    if status == *WEAPON_JACK_DOYLE_STATUS_KIND_SPECIAL_S {
+        if sticky >= 0.5 {
+            WorkModule::on_flag(weapon.module_accessor, WEAPON_JACK_DOYLE_INSTANCE_WORK_ID_FLAG_UP_ANGLE);
+            WorkModule::off_flag(weapon.module_accessor, WEAPON_JACK_DOYLE_INSTANCE_WORK_ID_FLAG_DOWN_ANGLE);
+        }
+        if sticky <= -0.5 {
+            WorkModule::off_flag(weapon.module_accessor, WEAPON_JACK_DOYLE_INSTANCE_WORK_ID_FLAG_UP_ANGLE);
+            WorkModule::on_flag(weapon.module_accessor, WEAPON_JACK_DOYLE_INSTANCE_WORK_ID_FLAG_DOWN_ANGLE);
+        }
+        if stickx >= 0.5 || stickx <= -0.5 || MotionModule::frame(weapon.module_accessor) >= (17.0) {
+            WorkModule::off_flag(weapon.module_accessor, WEAPON_JACK_DOYLE_INSTANCE_WORK_ID_FLAG_UP_ANGLE);
+            WorkModule::off_flag(weapon.module_accessor, WEAPON_JACK_DOYLE_INSTANCE_WORK_ID_FLAG_DOWN_ANGLE);
+        }
+    }
+
+    if status != *WEAPON_JACK_DOYLE_STATUS_KIND_SPECIAL_S {
+        WorkModule::off_flag(weapon.module_accessor, WEAPON_JACK_DOYLE_INSTANCE_WORK_ID_FLAG_UP_ANGLE);
+        WorkModule::off_flag(weapon.module_accessor, WEAPON_JACK_DOYLE_INSTANCE_WORK_ID_FLAG_DOWN_ANGLE);
+    }
+
+ 
+
 }
 
 unsafe extern "C" fn kirby_jokerhat_frame(fighter: &mut L2CFighterCommon) {
@@ -358,7 +434,7 @@ unsafe extern "C" fn jack_dtilt_smash_script(fighter: &mut L2CAgentBase) {
         AttackModule::clear_all(fighter.module_accessor);
         JostleModule::set_status(fighter.module_accessor, true);
     }
-    sv_animcmd::frame(fighter.lua_state_agent, 31.0);
+    sv_animcmd::frame(fighter.lua_state_agent, 39.0);
     if macros::is_excute(fighter) {
         CancelModule::enable_cancel(fighter.module_accessor);
     }
@@ -671,7 +747,7 @@ unsafe extern "C" fn jack_nair_smash_script(fighter: &mut L2CAgentBase) {
     sv_animcmd::frame(fighter.lua_state_agent, 28.0);
     if macros::is_excute(fighter) {
         AttackModule::clear_all(fighter.module_accessor);
-        MotionModule::set_rate(fighter.module_accessor, 1.45);
+        MotionModule::set_rate(fighter.module_accessor, 1.6);
     }
     sv_animcmd::frame(fighter.lua_state_agent, 40.0);
     if macros::is_excute(fighter) {
@@ -741,9 +817,9 @@ unsafe extern "C" fn jack_bair_smash_script(fighter: &mut L2CAgentBase) {
     }
     sv_animcmd::frame(fighter.lua_state_agent, 7.0);
     if macros::is_excute(fighter) {
-        macros::ATTACK(fighter, 0, 0, Hash40::new("top"), 11.1, 43, 110, 0, 54, 3.2, 0.0, 3.3, -6.0, Some(0.0), Some(10.7), Some(-8.4), 0.9, 1.0, *ATTACK_SETOFF_KIND_ON, *ATTACK_LR_CHECK_B, false, 0, 0.0, 0, false, false, false, false, true, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_cutup"), *ATTACK_SOUND_LEVEL_M, *COLLISION_SOUND_ATTR_CUTUP, *ATTACK_REGION_SWORD);
-        macros::ATTACK(fighter, 1, 0, Hash40::new("top"), 11.1, 43, 110, 0, 54, 3.2, 0.0, 4.7, -11.1, Some(0.0), Some(11.1), Some(-14.2), 0.9, 1.0, *ATTACK_SETOFF_KIND_ON, *ATTACK_LR_CHECK_B, false, 0, 0.0, 0, false, false, false, false, true, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_cutup"), *ATTACK_SOUND_LEVEL_M, *COLLISION_SOUND_ATTR_CUTUP, *ATTACK_REGION_SWORD);
-        macros::ATTACK(fighter, 2, 0, Hash40::new("top"), 11.1, 43, 110, 0, 54, 3.7, 0.0, 4.0, -3.0, Some(0.0), Some(8.5), Some(-5.0), 0.9, 1.0, *ATTACK_SETOFF_KIND_ON, *ATTACK_LR_CHECK_B, false, 0, 0.0, 0, false, false, false, false, true, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_cutup"), *ATTACK_SOUND_LEVEL_M, *COLLISION_SOUND_ATTR_CUTUP, *ATTACK_REGION_SWORD);
+        macros::ATTACK(fighter, 0, 0, Hash40::new("top"), 11.1, 43, 110, 0, 54, 3.2, 0.0, 2.3, -5.5, Some(0.0), Some(10.7), Some(-8.4), 0.9, 1.0, *ATTACK_SETOFF_KIND_ON, *ATTACK_LR_CHECK_B, false, 0, 0.0, 0, false, false, false, false, true, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_cutup"), *ATTACK_SOUND_LEVEL_M, *COLLISION_SOUND_ATTR_CUTUP, *ATTACK_REGION_SWORD);
+        macros::ATTACK(fighter, 1, 0, Hash40::new("top"), 11.1, 43, 110, 0, 54, 3.2, 0.0, 3.7, -10.6, Some(0.0), Some(11.1), Some(-14.2), 0.9, 1.0, *ATTACK_SETOFF_KIND_ON, *ATTACK_LR_CHECK_B, false, 0, 0.0, 0, false, false, false, false, true, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_cutup"), *ATTACK_SOUND_LEVEL_M, *COLLISION_SOUND_ATTR_CUTUP, *ATTACK_REGION_SWORD);
+        macros::ATTACK(fighter, 2, 0, Hash40::new("top"), 11.1, 43, 110, 0, 54, 3.7, 0.0, 3.0, -2.5, Some(0.0), Some(8.5), Some(-5.0), 0.9, 1.0, *ATTACK_SETOFF_KIND_ON, *ATTACK_LR_CHECK_B, false, 0, 0.0, 0, false, false, false, false, true, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_cutup"), *ATTACK_SOUND_LEVEL_M, *COLLISION_SOUND_ATTR_CUTUP, *ATTACK_REGION_SWORD);
     }
     if WorkModule::is_flag(fighter.module_accessor, *FIGHTER_JACK_INSTANCE_WORK_ID_FLAG_DOYLE) {
         if macros::is_excute(fighter) {
@@ -756,9 +832,9 @@ unsafe extern "C" fn jack_bair_smash_script(fighter: &mut L2CAgentBase) {
     }
     sv_animcmd::frame(fighter.lua_state_agent, 8.0);
     if macros::is_excute(fighter) {
-        macros::ATTACK(fighter, 0, 0, Hash40::new("knife"), 11.1, 43, 110, 0, 54, 3.2, -1.0, 2.5, 1.0, Some(-3.0), Some(-0.5), Some(8.0), 0.8, 1.0, *ATTACK_SETOFF_KIND_ON, *ATTACK_LR_CHECK_B, false, 0, 0.0, 0, false, false, false, false, true, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_cutup"), *ATTACK_SOUND_LEVEL_M, *COLLISION_SOUND_ATTR_CUTUP, *ATTACK_REGION_SWORD);
-        macros::ATTACK(fighter, 1, 0, Hash40::new("knife"), 11.1, 43, 110, 0, 54, 3.2, 0.0, -3.0, 2.5, Some(-4.5), Some(-6.0), Some(10.5), 0.8, 1.0, *ATTACK_SETOFF_KIND_ON, *ATTACK_LR_CHECK_B, false, 0, 0.0, 0, false, false, false, false, true, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_cutup"), *ATTACK_SOUND_LEVEL_M, *COLLISION_SOUND_ATTR_CUTUP, *ATTACK_REGION_SWORD);
-        macros::ATTACK(fighter, 2, 0, Hash40::new("top"), 11.1, 43, 110, 0, 54, 4.1, 0.0, 4.5, -6.5, Some(0.0), Some(7.5), Some(-5.5), 0.8, 1.0, *ATTACK_SETOFF_KIND_ON, *ATTACK_LR_CHECK_B, false, 0, 0.0, 0, false, false, false, false, true, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_cutup"), *ATTACK_SOUND_LEVEL_M, *COLLISION_SOUND_ATTR_CUTUP, *ATTACK_REGION_SWORD);
+        macros::ATTACK(fighter, 0, 0, Hash40::new("knife"), 11.1, 43, 110, 0, 54, 3.2, -1.0, 2.5, 1.0, Some(-3.0), Some(-0.5), Some(8.0), 0.9, 1.0, *ATTACK_SETOFF_KIND_ON, *ATTACK_LR_CHECK_B, false, 0, 0.0, 0, false, false, false, false, true, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_cutup"), *ATTACK_SOUND_LEVEL_M, *COLLISION_SOUND_ATTR_CUTUP, *ATTACK_REGION_SWORD);
+        macros::ATTACK(fighter, 1, 0, Hash40::new("knife"), 11.1, 43, 110, 0, 54, 3.2, 0.0, -3.0, 2.5, Some(-4.5), Some(-6.0), Some(10.5), 0.9, 1.0, *ATTACK_SETOFF_KIND_ON, *ATTACK_LR_CHECK_B, false, 0, 0.0, 0, false, false, false, false, true, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_cutup"), *ATTACK_SOUND_LEVEL_M, *COLLISION_SOUND_ATTR_CUTUP, *ATTACK_REGION_SWORD);
+        macros::ATTACK(fighter, 2, 0, Hash40::new("top"), 11.1, 43, 110, 0, 54, 4.1, 0.0, 4.5, -6.5, Some(0.0), Some(7.5), Some(-5.5), 0.9, 1.0, *ATTACK_SETOFF_KIND_ON, *ATTACK_LR_CHECK_B, false, 0, 0.0, 0, false, false, false, false, true, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_cutup"), *ATTACK_SOUND_LEVEL_M, *COLLISION_SOUND_ATTR_CUTUP, *ATTACK_REGION_SWORD);
     }
     if WorkModule::is_flag(fighter.module_accessor, *FIGHTER_JACK_INSTANCE_WORK_ID_FLAG_DOYLE) {
         if macros::is_excute(fighter) {
@@ -785,6 +861,7 @@ unsafe extern "C" fn jack_uair_smash_script(fighter: &mut L2CAgentBase) {
         WorkModule::on_flag(fighter.module_accessor, *FIGHTER_STATUS_ATTACK_AIR_FLAG_ENABLE_LANDING);
         macros::ATTACK(fighter, 0, 0, Hash40::new("kneer"), 1.0, 367, 100, 0, 35, 4.7, 4.7, 0.0, 0.0, None, None, None, 0.7, 0.8, *ATTACK_SETOFF_KIND_ON, *ATTACK_LR_CHECK_F, false, 0, 0.0, 4, false, false, false, false, true, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_normal"), *ATTACK_SOUND_LEVEL_S, *COLLISION_SOUND_ATTR_KICK, *ATTACK_REGION_KICK);
         macros::ATTACK(fighter, 1, 0, Hash40::new("kneer"), 1.0, 367, 100, 0, 35, 4.7, -0.5, 0.0, 0.0, None, None, None, 0.7, 0.8, *ATTACK_SETOFF_KIND_ON, *ATTACK_LR_CHECK_F, false, 0, 0.0, 4, false, false, false, false, true, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_normal"), *ATTACK_SOUND_LEVEL_S, *COLLISION_SOUND_ATTR_KICK, *ATTACK_REGION_KICK);
+        macros::ATTACK(fighter, 2, 0, Hash40::new("kneer"), 1.0, 367, 100, 0, 35, 3.8, -2.5, 0.0, 0.0, None, None, None, 0.7, 0.8, *ATTACK_SETOFF_KIND_ON, *ATTACK_LR_CHECK_F, false, 0, 0.0, 4, false, false, false, false, true, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_normal"), *ATTACK_SOUND_LEVEL_S, *COLLISION_SOUND_ATTR_KICK, *ATTACK_REGION_KICK);
     }
     sv_animcmd::frame(fighter.lua_state_agent, 19.0);
     if macros::is_excute(fighter) {
@@ -792,7 +869,7 @@ unsafe extern "C" fn jack_uair_smash_script(fighter: &mut L2CAgentBase) {
     }
     sv_animcmd::frame(fighter.lua_state_agent, 20.0);
     if macros::is_excute(fighter) {
-        macros::ATTACK(fighter, 0, 0, Hash40::new("kneer"), 6.0, 80, 146, 0, 50, 4.9, 4.8, 0.0, 0.0, Some(-0.5), Some(0.0), Some(0.0), 1.3, 1.0, *ATTACK_SETOFF_KIND_ON, *ATTACK_LR_CHECK_POS, false, 0, 0.0, 0, false, false, false, false, true, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_normal"), *ATTACK_SOUND_LEVEL_M, *COLLISION_SOUND_ATTR_KICK, *ATTACK_REGION_KICK);
+        macros::ATTACK(fighter, 0, 0, Hash40::new("kneer"), 6.0, 80, 146, 0, 50, 4.9, 4.8, 0.0, 0.0, Some(-1.1), Some(0.0), Some(0.0), 1.3, 1.0, *ATTACK_SETOFF_KIND_ON, *ATTACK_LR_CHECK_POS, false, 0, 0.0, 0, false, false, false, false, true, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_normal"), *ATTACK_SOUND_LEVEL_M, *COLLISION_SOUND_ATTR_KICK, *ATTACK_REGION_KICK);
     }
     if WorkModule::is_flag(fighter.module_accessor, *FIGHTER_JACK_INSTANCE_WORK_ID_FLAG_DOYLE) {
         if macros::is_excute(fighter) {
@@ -2194,30 +2271,41 @@ unsafe extern "C" fn jack_sideb_eigaon_smash_script(fighter: &mut L2CAgentBase) 
 }
 
 unsafe extern "C" fn eiha_projectile(fighter: &mut L2CAgentBase) {
-    if macros::is_excute(fighter) {
-        macros::ATTACK(fighter, 0, 0, Hash40::new("top"), 1.0, 361, 20, 0, 35, 2.0, 0.0, -0.7, 1.5, None, None, None, 0.6, 0.0, *ATTACK_SETOFF_KIND_ON, *ATTACK_LR_CHECK_SPEED, false, 7, 0.0, 0, true, true, false, false, false, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_curse_poison"), *ATTACK_SOUND_LEVEL_S, *COLLISION_SOUND_ATTR_FIRE, *ATTACK_REGION_MAGIC);
-        macros::ATTACK(fighter, 1, 0, Hash40::new("top"), 1.0, 361, 20, 0, 35, 2.0, 2.4, -0.7, 1.5, None, None, None, 0.6, 0.0, *ATTACK_SETOFF_KIND_ON, *ATTACK_LR_CHECK_SPEED, false, 7, 0.0, 0, true, true, false, false, false, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_curse_poison"), *ATTACK_SOUND_LEVEL_S, *COLLISION_SOUND_ATTR_FIRE, *ATTACK_REGION_MAGIC);
-        macros::ATTACK(fighter, 2, 0, Hash40::new("top"), 1.0, 361, 20, 0, 35, 2.0, -2.4, -0.7, 1.5, None, None, None, 0.6, 0.0, *ATTACK_SETOFF_KIND_ON, *ATTACK_LR_CHECK_SPEED, false, 7, 0.0, 0, true, true, false, false, false, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_curse_poison"), *ATTACK_SOUND_LEVEL_S, *COLLISION_SOUND_ATTR_FIRE, *ATTACK_REGION_MAGIC);
-        AttackModule::set_poison_param(fighter.module_accessor, 0, 361, 42, 1.2, false);
-        AttackModule::set_poison_param(fighter.module_accessor, 1, 361, 42, 1.2, false);
-        AttackModule::set_poison_param(fighter.module_accessor, 2, 361, 42, 1.2, false);
-        //id, frames, rehit rate, damage, unknown boolean (usually false)
+    let owner_module_accessor = &mut *sv_battle_object::module_accessor((WorkModule::get_int(fighter.module_accessor, *WEAPON_INSTANCE_WORK_ID_INT_LINK_OWNER)) as u32);
+    let entry_id = WorkModule::get_int(owner_module_accessor, *FIGHTER_INSTANCE_WORK_ID_INT_ENTRY_ID) as usize;
+
+    if entry_id < 8 {
+        if macros::is_excute(fighter) {
+            macros::ATTACK(fighter, 0, 0, Hash40::new("top"), 1.0, 361, 20, 0, 35, 2.5, 0.0, -0.7, 1.5, None, None, None, 0.6, 0.0, *ATTACK_SETOFF_KIND_ON, *ATTACK_LR_CHECK_SPEED, false, 7, 0.0, 0, true, true, false, false, false, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_curse_poison"), *ATTACK_SOUND_LEVEL_S, *COLLISION_SOUND_ATTR_FIRE, *ATTACK_REGION_MAGIC);
+            macros::ATTACK(fighter, 1, 0, Hash40::new("top"), 1.0, 361, 20, 0, 35, 2.5, 2.4, -0.7, 1.5, None, None, None, 0.6, 0.0, *ATTACK_SETOFF_KIND_ON, *ATTACK_LR_CHECK_SPEED, false, 7, 0.0, 0, true, true, false, false, false, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_curse_poison"), *ATTACK_SOUND_LEVEL_S, *COLLISION_SOUND_ATTR_FIRE, *ATTACK_REGION_MAGIC);
+            macros::ATTACK(fighter, 2, 0, Hash40::new("top"), 1.0, 361, 20, 0, 35, 2.5, -2.4, -0.7, 1.5, None, None, None, 0.6, 0.0, *ATTACK_SETOFF_KIND_ON, *ATTACK_LR_CHECK_SPEED, false, 7, 0.0, 0, true, true, false, false, false, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_curse_poison"), *ATTACK_SOUND_LEVEL_S, *COLLISION_SOUND_ATTR_FIRE, *ATTACK_REGION_MAGIC);
+            AttackModule::set_poison_param(fighter.module_accessor, 0, 361, 42, 1.2, false);
+            AttackModule::set_poison_param(fighter.module_accessor, 1, 361, 42, 1.2, false);
+            AttackModule::set_poison_param(fighter.module_accessor, 2, 361, 42, 1.2, false);
+            //id, frames, rehit rate, damage, unknown boolean (usually false)
+        }
     }
+    
 }
 
 unsafe extern "C" fn eiha_projectile_hit(fighter: &mut L2CAgentBase) {
-    if macros::is_excute(fighter) {
-        macros::ATTACK(fighter, 0, 0, Hash40::new("top"), 8.3, 75, 100, 0, 20, 8.5, 0.0, 1.5, 0.0, Some(0.0), Some(3.5), Some(0.0), 0.6, 1.0, *ATTACK_SETOFF_KIND_ON, *ATTACK_LR_CHECK_F, false, 0, 0.0, 0, true, true, false, false, false, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_curse_poison"), *ATTACK_SOUND_LEVEL_S, *COLLISION_SOUND_ATTR_FIRE, *ATTACK_REGION_MAGIC);
-        AttackModule::set_poison_param(fighter.module_accessor, 0, 361, 42, 1.2, false);
-        ControlModule::set_rumble(fighter.module_accessor, Hash40::new("rbkind_explosion"), 0, false, 0);
+    let owner_module_accessor = &mut *sv_battle_object::module_accessor((WorkModule::get_int(fighter.module_accessor, *WEAPON_INSTANCE_WORK_ID_INT_LINK_OWNER)) as u32);
+    let entry_id = WorkModule::get_int(owner_module_accessor, *FIGHTER_INSTANCE_WORK_ID_INT_ENTRY_ID) as usize;
+
+    if entry_id < 8 {
+        if macros::is_excute(fighter) {
+            macros::ATTACK(fighter, 0, 0, Hash40::new("top"), 8.3, 75, 100, 0, 20, 8.5, 0.0, 1.5, 0.0, Some(0.0), Some(3.5), Some(0.0), 0.6, 1.0, *ATTACK_SETOFF_KIND_ON, *ATTACK_LR_CHECK_F, false, 0, 0.0, 0, true, true, false, false, false, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_curse_poison"), *ATTACK_SOUND_LEVEL_S, *COLLISION_SOUND_ATTR_FIRE, *ATTACK_REGION_MAGIC);
+            AttackModule::set_poison_param(fighter.module_accessor, 0, 361, 42, 1.2, false);
+            ControlModule::set_rumble(fighter.module_accessor, Hash40::new("rbkind_explosion"), 0, false, 0);
+        }
     }
 }
 
 unsafe extern "C" fn eigaon_projectile(fighter: &mut L2CAgentBase) {
     if macros::is_excute(fighter) {
-        macros::ATTACK(fighter, 0, 0, Hash40::new("top"), 1.0, 90, 20, 0, 35, 3.2, 0.0, -0.5, 0.7, None, None, None, 0.8, 0.0, *ATTACK_SETOFF_KIND_ON, *ATTACK_LR_CHECK_SPEED, false, 10, 0.0, 0, true, true, false, false, false, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_curse_poison"), *ATTACK_SOUND_LEVEL_S, *COLLISION_SOUND_ATTR_FIRE, *ATTACK_REGION_MAGIC);
-        macros::ATTACK(fighter, 1, 0, Hash40::new("top"), 1.0, 90, 20, 0, 35, 3.2, 3.0, -0.5, 0.7, None, None, None, 0.8, 0.0, *ATTACK_SETOFF_KIND_ON, *ATTACK_LR_CHECK_SPEED, false, 10, 0.0, 0, true, true, false, false, false, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_curse_poison"), *ATTACK_SOUND_LEVEL_S, *COLLISION_SOUND_ATTR_FIRE, *ATTACK_REGION_MAGIC);
-        macros::ATTACK(fighter, 2, 0, Hash40::new("top"), 1.0, 90, 20, 0, 35, 3.2, -3.0, -0.5, 0.7, None, None, None, 0.8, 0.0, *ATTACK_SETOFF_KIND_ON, *ATTACK_LR_CHECK_SPEED, false, 10, 0.0, 0, true, true, false, false, false, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_curse_poison"), *ATTACK_SOUND_LEVEL_S, *COLLISION_SOUND_ATTR_FIRE, *ATTACK_REGION_MAGIC);
+        macros::ATTACK(fighter, 0, 0, Hash40::new("top"), 1.0, 90, 20, 0, 35, 3.7, 0.0, -0.5, 0.7, None, None, None, 0.8, 0.0, *ATTACK_SETOFF_KIND_ON, *ATTACK_LR_CHECK_SPEED, false, 10, 0.0, 0, true, true, false, false, false, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_curse_poison"), *ATTACK_SOUND_LEVEL_S, *COLLISION_SOUND_ATTR_FIRE, *ATTACK_REGION_MAGIC);
+        macros::ATTACK(fighter, 1, 0, Hash40::new("top"), 1.0, 90, 20, 0, 35, 3.7, 3.0, -0.5, 0.7, None, None, None, 0.8, 0.0, *ATTACK_SETOFF_KIND_ON, *ATTACK_LR_CHECK_SPEED, false, 10, 0.0, 0, true, true, false, false, false, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_curse_poison"), *ATTACK_SOUND_LEVEL_S, *COLLISION_SOUND_ATTR_FIRE, *ATTACK_REGION_MAGIC);
+        macros::ATTACK(fighter, 2, 0, Hash40::new("top"), 1.0, 90, 20, 0, 35, 3.7, -3.0, -0.5, 0.7, None, None, None, 0.8, 0.0, *ATTACK_SETOFF_KIND_ON, *ATTACK_LR_CHECK_SPEED, false, 10, 0.0, 0, true, true, false, false, false, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_curse_poison"), *ATTACK_SOUND_LEVEL_S, *COLLISION_SOUND_ATTR_FIRE, *ATTACK_REGION_MAGIC);
         AttackModule::set_poison_param(fighter.module_accessor, 0, 321, 40, 2.0, false);
         AttackModule::set_poison_param(fighter.module_accessor, 1, 321, 40, 2.0, false);
         AttackModule::set_poison_param(fighter.module_accessor, 2, 321, 40, 2.0, false);
@@ -2247,7 +2335,7 @@ unsafe extern "C" fn eigaon_projectile_hit(fighter: &mut L2CAgentBase) {
     }
     sv_animcmd::frame(fighter.lua_state_agent, 16.0);
     if macros::is_excute(fighter) {
-        macros::ATTACK(fighter, 0, 0, Hash40::new("top"), 4.5, 73, 105, 0, 105, 4.0, 0.0, 1.5, 0.0, Some(0.0), Some(8.0), Some(0.0), 1.0, 1.0, *ATTACK_SETOFF_KIND_ON, *ATTACK_LR_CHECK_F, false, 0, 0.0, 0, true, true, false, false, false, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_curse_poison"), *ATTACK_SOUND_LEVEL_L, *COLLISION_SOUND_ATTR_FIRE, *ATTACK_REGION_MAGIC);
+        macros::ATTACK(fighter, 0, 0, Hash40::new("top"), 4.5, 73, 105, 0, 105, 4.0, 0.0, 1.5, 0.0, Some(0.0), Some(8.0), Some(0.0), 1.25, 1.0, *ATTACK_SETOFF_KIND_ON, *ATTACK_LR_CHECK_F, false, 0, 0.0, 0, true, true, false, false, false, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_curse_poison"), *ATTACK_SOUND_LEVEL_L, *COLLISION_SOUND_ATTR_FIRE, *ATTACK_REGION_MAGIC);
         AttackModule::set_poison_param(fighter.module_accessor, 0, 321, 40, 2.0, false);
     }
 }
@@ -2358,8 +2446,8 @@ unsafe extern "C" fn jack_upb_wire_air_smash_script(fighter: &mut L2CAgentBase) 
     }
     sv_animcmd::frame(fighter.lua_state_agent, 20.0);
     if macros::is_excute(fighter) {
-        macros::ATTACK(fighter, 0, 0, Hash40::new("throw"), 12.6, 67, 79, 0, 65, 5.0, 1.5, 2.0, 2.0, None, None, None, 1.2, 1.0, *ATTACK_SETOFF_KIND_OFF, *ATTACK_LR_CHECK_F, false, 1, 0.0, 0, false, false, false, false, true, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_cutup"), *ATTACK_SOUND_LEVEL_M, *COLLISION_SOUND_ATTR_CUTUP, *ATTACK_REGION_OBJECT);
-        macros::ATTACK(fighter, 1, 0, Hash40::new("top"), 12.6, 67, 79, 0, 65, 5.0, 0.0, 22.0, 3.2, Some(0.0), Some(38.0), Some(10.6), 1.2, 1.0, *ATTACK_SETOFF_KIND_OFF, *ATTACK_LR_CHECK_F, false, 1, 0.0, 0, false, false, false, false, true, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_cutup"), *ATTACK_SOUND_LEVEL_M, *COLLISION_SOUND_ATTR_CUTUP, *ATTACK_REGION_OBJECT);
+        macros::ATTACK(fighter, 0, 0, Hash40::new("throw"), 14.1, 67, 85, 0, 57, 5.0, 1.5, 2.0, 2.0, None, None, None, 1.2, 1.0, *ATTACK_SETOFF_KIND_OFF, *ATTACK_LR_CHECK_F, false, 1, 0.0, 0, false, false, false, false, true, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_cutup"), *ATTACK_SOUND_LEVEL_M, *COLLISION_SOUND_ATTR_CUTUP, *ATTACK_REGION_OBJECT);
+        macros::ATTACK(fighter, 1, 0, Hash40::new("top"), 14.1, 67, 85, 0, 57, 5.0, 0.0, 22.0, 3.2, Some(0.0), Some(38.0), Some(10.6), 1.2, 1.0, *ATTACK_SETOFF_KIND_OFF, *ATTACK_LR_CHECK_F, false, 1, 0.0, 0, false, false, false, false, true, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_cutup"), *ATTACK_SOUND_LEVEL_M, *COLLISION_SOUND_ATTR_CUTUP, *ATTACK_REGION_OBJECT);
     }
     sv_animcmd::frame(fighter.lua_state_agent, 21.0);
     if macros::is_excute(fighter) {
@@ -2446,6 +2534,41 @@ unsafe extern "C" fn jack_downb_counter_smash_script(fighter: &mut L2CAgentBase)
     }
 }
 
+unsafe extern "C" fn morgana_up_taunt_effect(fighter: &mut L2CAgentBase) {
+    if macros::is_excute(fighter) {
+        macros::EFFECT(fighter, Hash40::new("sys_attack_speedline"), Hash40::new("throw"), 0, 6, 0, -90, 0, 0, 0.6, 0, 0, 0, 0, 0, 0, true);
+        macros::LAST_EFFECT_SET_COLOR(fighter, 0.05, 0.05, 0.05);
+        macros::LAST_EFFECT_SET_ALPHA(fighter, 0.6);
+        macros::EFFECT(fighter, Hash40::new("sys_attack_speedline"), Hash40::new("throw"), 0, 6, 0, -90, 0, 0, 0.6, 0, 0, 0, 0, 0, 0, true);
+        macros::LAST_EFFECT_SET_COLOR(fighter, 0.08, 0.08, 0.08);
+        macros::LAST_EFFECT_SET_ALPHA(fighter, 0.5);
+    }
+    sv_animcmd::frame(fighter.lua_state_agent, 90.0);
+    if macros::is_excute(fighter) {
+        //macros::EFFECT(fighter, Hash40::new("jack_mona_smoke"), Hash40::new("throw"), 0, 2, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, true);
+        macros::PLAY_SE(fighter, Hash40::new("se_common_bomb_s"));
+        macros::EFFECT(fighter, Hash40::new("sys_bomb_a"), Hash40::new("throw"), 0.0, 2.0, 0.0, 0, 0, 0, 0.5, 0, 0, 0, 0, 0, 0, true);   
+    }
+}
+
+unsafe extern "C" fn morgana_down_taunt_effect(fighter: &mut L2CAgentBase) {
+    sv_animcmd::frame(fighter.lua_state_agent, 105.0);
+    if macros::is_excute(fighter) {
+        macros::PLAY_SE(fighter, Hash40::new("se_common_bomb_s"));
+        macros::EFFECT(fighter, Hash40::new("sys_bomb_a"), Hash40::new("throw"), 0.0, 2.0, 0.0, 0, 0, 0, 0.5, 0, 0, 0, 0, 0, 0, true);
+    }
+}
+
+unsafe extern "C" fn morgana_side_taunt_effect(fighter: &mut L2CAgentBase) {
+    sv_animcmd::frame(fighter.lua_state_agent, 96.0);
+    if macros::is_excute(fighter) {
+        macros::PLAY_SE(fighter, Hash40::new("se_common_bomb_s"));
+        macros::EFFECT(fighter, Hash40::new("sys_bomb_a"), Hash40::new("throw"), 0.0, 2.0, 0.0, 0, 0, 0, 0.5, 0, 0, 0, 0, 0, 0, true);
+    }
+}
+
+
+
 
 pub fn install() {
     Agent::new("jack")
@@ -2509,6 +2632,10 @@ pub fn install() {
     .game_acmd("game_specialairlwcounter", jack_downb_counter_smash_script, Low)
     .install();
 
+    Agent::new("jack_doyle")
+    .on_line(Main, arsene_frame)
+    .install();
+
     Agent::new("kirby")
     .on_line(Main, kirby_jokerhat_frame)
     .install();
@@ -2523,5 +2650,13 @@ pub fn install() {
     .game_acmd("game_hit", eigaon_projectile_hit, Low)
     .install();
 
+    Agent::new("jack_mona")
+    .effect_acmd("effect_appealhil", morgana_up_taunt_effect, Low)
+    .effect_acmd("effect_appealhir", morgana_up_taunt_effect, Low)
+    .effect_acmd("effect_appeallwl", morgana_down_taunt_effect, Low)
+    .effect_acmd("effect_appeallwr", morgana_down_taunt_effect, Low)
+    .effect_acmd("effect_appealsl", morgana_side_taunt_effect, Low)
+    .effect_acmd("effect_appealsr", morgana_side_taunt_effect, Low)
+    .install();
 
 }

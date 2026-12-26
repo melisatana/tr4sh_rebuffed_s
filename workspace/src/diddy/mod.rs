@@ -47,6 +47,15 @@ unsafe extern "C" fn diddy_frame(fighter: &mut L2CFighterCommon) {
         }
 
 
+        if [*FIGHTER_DIDDY_STATUS_KIND_SPECIAL_S_KICK, *FIGHTER_DIDDY_STATUS_KIND_SPECIAL_S_STICK_ATTACK2].contains(&status) {
+            WorkModule::set_flag(fighter.module_accessor, false, *FIGHTER_DIDDY_INSTANCE_WORK_ID_FLAG_SPECIAL_INPUT_UNABLE);
+            WorkModule::set_flag(fighter.module_accessor, false, *FIGHTER_DIDDY_INSTANCE_WORK_ID_FLAG_SPECIAL_S_INPUT_UNABLE);
+            WorkModule::set_flag(fighter.module_accessor, false, *FIGHTER_DIDDY_INSTANCE_WORK_ID_FLAG_SPECIAL_HI_INPUT_UNABLE);
+            WorkModule::off_flag(fighter.module_accessor, *FIGHTER_DIDDY_INSTANCE_WORK_ID_FLAG_SPECIAL_S_INPUT_UNABLE);
+            WorkModule::off_flag(fighter.module_accessor, *FIGHTER_DIDDY_INSTANCE_WORK_ID_FLAG_SPECIAL_HI_INPUT_UNABLE);
+            WorkModule::off_flag(fighter.module_accessor, *FIGHTER_DIDDY_INSTANCE_WORK_ID_FLAG_SPECIAL_INPUT_UNABLE);   
+        }
+
         if status == *FIGHTER_DIDDY_STATUS_KIND_SPECIAL_HI_CHARGE {
             if ControlModule::check_button_on(fighter.module_accessor, *CONTROL_PAD_BUTTON_GUARD) {
                 StatusModule::change_status_request_from_script(fighter.module_accessor, *FIGHTER_DIDDY_STATUS_KIND_SPECIAL_HI_CHARGE_DAMAGE, false);

@@ -9,6 +9,7 @@ use smashline::*;
 use smash_script::*;
 use crate::custom::global_fighter_frame;
 use smashline::Priority::*;
+use smash::phx::Vector3f;
 
 pub static mut ROSALINA_BLOWUP_LUMA : [bool; 8] = [false; 8];
 
@@ -18,6 +19,20 @@ static mut ROSALINA_SLOW_DTAUNT_CAN_CANCEL : [bool; 8] = [false; 8];
 
 pub static mut ROSALINA_RESPAWN_LUMA : [bool; 8] = [false; 8];
 
+
+//pub static mut ROSALINA_FSMASH_POS_X : [f32; 8] = [0.0; 8];
+//pub static mut ROSALINA_FSMASH_POS_Y : [f32; 8] = [0.0; 8];
+//pub static mut ROSALINA_FSMASH_POS_Z : [f32; 8] = [0.0; 8];
+//pub static mut LUMA_FSMASH_POS_X : [f32; 8] = [0.0; 8];
+//pub static mut LUMA_FSMASH_POS_Y : [f32; 8] = [0.0; 8];
+//pub static mut LUMA_FSMASH_POS_Z : [f32; 8] = [0.0; 8];
+
+
+pub static mut SMASH_SWITCH : [bool; 8] = [false; 8];
+
+
+
+
 // A Once-Per-Fighter-Frame that only applies to Rosalina
 unsafe extern "C" fn rosetta_frame(fighter: &mut L2CFighterCommon) {
     unsafe {
@@ -26,14 +41,41 @@ unsafe extern "C" fn rosetta_frame(fighter: &mut L2CFighterCommon) {
         let status = StatusModule::status_kind(fighter.module_accessor);
 
         //println!("It'sa me, Rosalina, fuck them kids.");
+
+       
         
         if status == *FIGHTER_ROSETTA_STATUS_KIND_SPECIAL_N_CHARGE {
             crate::custom::fastfall_helper(fighter);
         }
-
+        
         if status == *FIGHTER_STATUS_KIND_GUARD && ControlModule::check_button_trigger(fighter.module_accessor, *CONTROL_PAD_BUTTON_SPECIAL) {
             ROSALINA_BLOWUP_LUMA[entry_id] = true;
         }
+
+        /*let tico = ArticleModule::get_article(fighter.module_accessor, *FIGHTER_ROSETTA_GENERATE_ARTICLE_TICO);
+        let tico_id = smash::app::lua_bind::Article::get_battle_object_id(tico) as u32;
+        let tico_boma: *mut BattleObjectModuleAccessor = sv_battle_object::module_accessor(tico_id);
+        if [*FIGHTER_STATUS_KIND_ATTACK_S4_HOLD, *FIGHTER_STATUS_KIND_ATTACK_HI4_HOLD, *FIGHTER_STATUS_KIND_ATTACK_LW4_HOLD].contains(&status) && StatusModule::status_kind(tico_boma) == *WEAPON_ROSETTA_TICO_STATUS_KIND_ATTACK_4_HOLD {
+            if MotionModule::frame(fighter.module_accessor) >= 2.0 {
+                ROSALINA_FSMASH_POS_X[entry_id] = PostureModule::pos_x(fighter.module_accessor);
+                ROSALINA_FSMASH_POS_Y[entry_id] = PostureModule::pos_y(fighter.module_accessor);
+                //ROSALINA_FSMASH_POS_Z[entry_id] = PostureModule::pos_z(fighter.module_accessor);
+                if ControlModule::check_button_trigger(fighter.module_accessor, *CONTROL_PAD_BUTTON_GUARD) {
+                    PostureModule::set_pos(fighter.module_accessor, &Vector3f{ x: LUMA_FSMASH_POS_X[entry_id], y: LUMA_FSMASH_POS_Y[entry_id], z: 0.0 });   
+                    if StatusModule::situation_kind(tico_boma) == *SITUATION_KIND_AIR {
+                        StatusModule::set_situation_kind(fighter.module_accessor, SituationKind(*SITUATION_KIND_AIR), true);
+                    }
+                }
+            }
+        }
+
+        if (StatusModule::prev_status_kind(fighter.module_accessor, 0) == *FIGHTER_STATUS_KIND_ATTACK_S4_HOLD 
+        || StatusModule::prev_status_kind(fighter.module_accessor, 0) == *FIGHTER_STATUS_KIND_ATTACK_HI4_HOLD 
+        || StatusModule::prev_status_kind(fighter.module_accessor, 0) == *FIGHTER_STATUS_KIND_ATTACK_LW4_HOLD)
+        && StatusModule::situation_kind(fighter.module_accessor) == *SITUATION_KIND_AIR {
+            WorkModule::unable_transition_term(fighter.module_accessor, *FIGHTER_STATUS_TRANSITION_TERM_ID_CONT_ESCAPE_AIR);
+        }*/
+
 
 
         if ROSALINA_SLOW_DTAUNT[entry_id] && status == *FIGHTER_STATUS_KIND_APPEAL && ROSALINA_SLOW_DTAUNT_CAN_CANCEL[entry_id] && ControlModule::check_button_on(fighter.module_accessor, *CONTROL_PAD_BUTTON_APPEAL_LW) == false {
@@ -52,9 +94,21 @@ unsafe extern "C" fn rosetta_frame(fighter: &mut L2CFighterCommon) {
 
 unsafe extern "C" fn luma_frame(weapon : &mut L2CFighterBase) {
     unsafe {
+        let status = StatusModule::status_kind(weapon.module_accessor);
         let owner_module_accessor = &mut *sv_battle_object::module_accessor((WorkModule::get_int(weapon.module_accessor, *WEAPON_INSTANCE_WORK_ID_INT_LINK_OWNER)) as u32);
         let entry_id = WorkModule::get_int(owner_module_accessor, *FIGHTER_INSTANCE_WORK_ID_INT_ENTRY_ID) as usize;
-        
+
+
+        /*if MotionModule::frame(weapon.module_accessor) > 2.0 {
+            LUMA_FSMASH_POS_X[entry_id] = PostureModule::pos_x(weapon.module_accessor);
+            LUMA_FSMASH_POS_Y[entry_id] = PostureModule::pos_y(weapon.module_accessor);
+            //LUMA_FSMASH_POS_Z[entry_id] = PostureModule::pos_z(weapon.module_accessor);
+            if ControlModule::check_button_trigger(owner_module_accessor, *CONTROL_PAD_BUTTON_GUARD) {
+                PostureModule::set_pos(weapon.module_accessor, &Vector3f{ x: ROSALINA_FSMASH_POS_X[entry_id], y: ROSALINA_FSMASH_POS_Y[entry_id], z: 0.0 });
+            }
+        }*/
+
+
         if ROSALINA_BLOWUP_LUMA[entry_id] {
             StatusModule::change_status_request_from_script(weapon.module_accessor, *WEAPON_ROSETTA_TICO_STATUS_KIND_DEAD, false);
             ROSALINA_BLOWUP_LUMA[entry_id] = false;
@@ -537,7 +591,7 @@ unsafe extern "C" fn rosetta_fsmash_smash_script(fighter: &mut L2CAgentBase) {
     sv_animcmd::frame(fighter.lua_state_agent, 16.0);
     if macros::is_excute(fighter) {
         macros::ATTACK(fighter, 0, 0, Hash40::new("top"), 13.8, 361, 114, 0, 30, 6.5, 0.0, 11.0, 10.0, Some(0.0), Some(11.0), Some(15.0), 1.2, 1.0, *ATTACK_SETOFF_KIND_ON, *ATTACK_LR_CHECK_F, false, 0, 0.0, 0, false, false, false, false, true, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_magic"), *ATTACK_SOUND_LEVEL_L, *COLLISION_SOUND_ATTR_MAGIC, *ATTACK_REGION_MAGIC);
-        macros::ATTACK(fighter, 1, 0, Hash40::new("hip"), 11.0, 30, 100, 0, 70, 5.8, -3.0, 0.0, 0.0, None, None, None, 2.0, 1.0, *ATTACK_SETOFF_KIND_ON, *ATTACK_LR_CHECK_B, false, 0, 0.0, 0, false, false, false, false, true, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_magic"), *ATTACK_SOUND_LEVEL_L, *COLLISION_SOUND_ATTR_SLAP, *ATTACK_REGION_MAGIC);
+        macros::ATTACK(fighter, 1, 0, Hash40::new("hip"), 11.6, 30, 106, 0, 70, 5.8, -3.0, 0.0, 0.0, None, None, None, 2.0, 1.0, *ATTACK_SETOFF_KIND_ON, *ATTACK_LR_CHECK_B, false, 0, 0.0, 0, false, false, false, false, true, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_magic"), *ATTACK_SOUND_LEVEL_L, *COLLISION_SOUND_ATTR_SLAP, *ATTACK_REGION_MAGIC);
         macros::ATK_SET_SHIELD_SETOFF_MUL(fighter, 0, 1.3);
     }
     sv_animcmd::wait(fighter.lua_state_agent, 3.0);
@@ -559,7 +613,7 @@ unsafe extern "C" fn rosetta_fsmash2_smash_script(fighter: &mut L2CAgentBase) {
     sv_animcmd::frame(fighter.lua_state_agent, 16.0);
     if macros::is_excute(fighter) {
         macros::ATTACK(fighter, 0, 0, Hash40::new("top"), 13.8, 361, 114, 0, 30, 6.5, 0.0, 17.0, 10.0, Some(0.0), Some(20.0), Some(14.0), 1.2, 1.0, *ATTACK_SETOFF_KIND_ON, *ATTACK_LR_CHECK_F, false, 0, 0.0, 0, false, false, false, false, true, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_magic"), *ATTACK_SOUND_LEVEL_L, *COLLISION_SOUND_ATTR_MAGIC, *ATTACK_REGION_MAGIC);
-        macros::ATTACK(fighter, 1, 0, Hash40::new("hip"), 11.0, 30, 100, 0, 70, 5.8, -3.0, 0.0, 0.0, None, None, None, 2.0, 1.0, *ATTACK_SETOFF_KIND_ON, *ATTACK_LR_CHECK_B, false, 0, 0.0, 0, false, false, false, false, true, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_magic"), *ATTACK_SOUND_LEVEL_L, *COLLISION_SOUND_ATTR_SLAP, *ATTACK_REGION_MAGIC);
+        macros::ATTACK(fighter, 1, 0, Hash40::new("hip"), 17.0, 30, 106, 0, 70, 5.8, -3.0, 0.0, 0.0, None, None, None, 2.0, 1.0, *ATTACK_SETOFF_KIND_ON, *ATTACK_LR_CHECK_B, false, 0, 0.0, 0, false, false, false, false, true, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_magic"), *ATTACK_SOUND_LEVEL_L, *COLLISION_SOUND_ATTR_SLAP, *ATTACK_REGION_MAGIC);
         macros::ATK_SET_SHIELD_SETOFF_MUL(fighter, 0, 1.3);
     }
     sv_animcmd::wait(fighter.lua_state_agent, 3.0);
@@ -830,13 +884,13 @@ unsafe extern "C" fn rosetta_fair_smash_script(fighter: &mut L2CAgentBase) {
 unsafe extern "C" fn luma_fair_smash_script(fighter: &mut L2CAgentBase) {
     sv_animcmd::frame(fighter.lua_state_agent, 10.0);
     if macros::is_excute(fighter) {
-        macros::ATTACK(fighter, 0, 0, Hash40::new("hip"), 3.5, 68, 20, 0, 85, 4.0, 5.0, 0.0, 0.0, None, None, None, 0.5, 1.0, *ATTACK_SETOFF_KIND_ON, *ATTACK_LR_CHECK_F, true, 6, 0.0, 0, false, false, false, false, true, *COLLISION_SITUATION_MASK_G, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_normal"), *ATTACK_SOUND_LEVEL_M, *COLLISION_SOUND_ATTR_KICK, *ATTACK_REGION_HEAD);
-        macros::ATTACK(fighter, 1, 0, Hash40::new("hip"), 3.5, 73, 15, 0, 75, 4.0, 5.0, 0.0, 0.0, None, None, None, 0.5, 1.0, *ATTACK_SETOFF_KIND_ON, *ATTACK_LR_CHECK_F, true, 6, 0.0, 0, false, false, false, false, true, *COLLISION_SITUATION_MASK_A, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_normal"), *ATTACK_SOUND_LEVEL_M, *COLLISION_SOUND_ATTR_KICK, *ATTACK_REGION_HEAD);
+        macros::ATTACK(fighter, 0, 0, Hash40::new("hip"), 3.5, 68, 20, 0, 85, 4.0, 5.0, 0.0, 0.0, None, None, None, 0.5, 0.5, *ATTACK_SETOFF_KIND_ON, *ATTACK_LR_CHECK_F, true, 6, 0.0, 0, false, false, false, false, true, *COLLISION_SITUATION_MASK_G, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_normal"), *ATTACK_SOUND_LEVEL_M, *COLLISION_SOUND_ATTR_KICK, *ATTACK_REGION_HEAD);
+        macros::ATTACK(fighter, 1, 0, Hash40::new("hip"), 3.5, 73, 15, 0, 75, 4.0, 5.0, 0.0, 0.0, None, None, None, 0.5, 0.5, *ATTACK_SETOFF_KIND_ON, *ATTACK_LR_CHECK_F, true, 6, 0.0, 0, false, false, false, false, true, *COLLISION_SITUATION_MASK_A, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_normal"), *ATTACK_SOUND_LEVEL_M, *COLLISION_SOUND_ATTR_KICK, *ATTACK_REGION_HEAD);
     }
     sv_animcmd::wait(fighter.lua_state_agent, 2.0);
     if macros::is_excute(fighter) {
-        macros::ATTACK(fighter, 0, 0, Hash40::new("hip"), 3.5, 70, 20, 0, 85, 4.0, 5.0, 0.0, 0.0, None, None, None, 0.5, 1.0, *ATTACK_SETOFF_KIND_ON, *ATTACK_LR_CHECK_F, true, 6, 0.0, 0, false, false, false, false, true, *COLLISION_SITUATION_MASK_G, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_normal"), *ATTACK_SOUND_LEVEL_M, *COLLISION_SOUND_ATTR_KICK, *ATTACK_REGION_HEAD);
-        macros::ATTACK(fighter, 1, 0, Hash40::new("hip"), 3.5, 75, 15, 0, 75, 4.0, 5.0, 0.0, 0.0, None, None, None, 0.5, 1.0, *ATTACK_SETOFF_KIND_ON, *ATTACK_LR_CHECK_F, true, 6, 0.0, 0, false, false, false, false, true, *COLLISION_SITUATION_MASK_A, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_normal"), *ATTACK_SOUND_LEVEL_M, *COLLISION_SOUND_ATTR_KICK, *ATTACK_REGION_HEAD);
+        macros::ATTACK(fighter, 0, 0, Hash40::new("hip"), 3.5, 70, 20, 0, 85, 4.0, 5.0, 0.0, 0.0, None, None, None, 0.5, 0.5, *ATTACK_SETOFF_KIND_ON, *ATTACK_LR_CHECK_F, true, 6, 0.0, 0, false, false, false, false, true, *COLLISION_SITUATION_MASK_G, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_normal"), *ATTACK_SOUND_LEVEL_M, *COLLISION_SOUND_ATTR_KICK, *ATTACK_REGION_HEAD);
+        macros::ATTACK(fighter, 1, 0, Hash40::new("hip"), 3.5, 75, 15, 0, 75, 4.0, 5.0, 0.0, 0.0, None, None, None, 0.5, 0.5, *ATTACK_SETOFF_KIND_ON, *ATTACK_LR_CHECK_F, true, 6, 0.0, 0, false, false, false, false, true, *COLLISION_SITUATION_MASK_A, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_normal"), *ATTACK_SOUND_LEVEL_M, *COLLISION_SOUND_ATTR_KICK, *ATTACK_REGION_HEAD);
     }
     sv_animcmd::wait(fighter.lua_state_agent, 1.0);
     if macros::is_excute(fighter) {
@@ -873,7 +927,7 @@ unsafe extern "C" fn rosetta_bair_smash_script(fighter: &mut L2CAgentBase) {
     sv_animcmd::wait(fighter.lua_state_agent, 16.0);
     if macros::is_excute(fighter) {
         AttackModule::clear_all(fighter.module_accessor);
-        MotionModule::set_rate(fighter.module_accessor, 1.3);
+        MotionModule::set_rate(fighter.module_accessor, 1.4);
     }
     sv_animcmd::frame(fighter.lua_state_agent, 42.0);
     if macros::is_excute(fighter) {
@@ -889,7 +943,7 @@ unsafe extern "C" fn luma_bair_smash_script(fighter: &mut L2CAgentBase) {
     sv_animcmd::wait(fighter.lua_state_agent, 6.0);
     if macros::is_excute(fighter) {
         AttackModule::clear_all(fighter.module_accessor);
-        MotionModule::set_rate(fighter.module_accessor, 1.25);
+        MotionModule::set_rate(fighter.module_accessor, 1.4);
     }
 }
 
@@ -902,9 +956,14 @@ unsafe extern "C" fn rosetta_uair_smash_script(fighter: &mut L2CAgentBase) {
     if macros::is_excute(fighter) {
         ArticleModule::generate_article(fighter.module_accessor, *FIGHTER_ROSETTA_GENERATE_ARTICLE_RING, false, -1);
     }
-    sv_animcmd::frame(fighter.lua_state_agent, 8.0);
+    sv_animcmd::frame(fighter.lua_state_agent, 7.0);
     if macros::is_excute(fighter) {
         macros::ATTACK(fighter, 0, 0, Hash40::new("throw"), 10.2, 88, 105, 0, 40, 3.7, 0.0, 0.0, -4.3, Some(0.0), Some(0.0), Some(4.3), 1.0, 1.0, *ATTACK_SETOFF_KIND_OFF, *ATTACK_LR_CHECK_POS, false, 0, 0.0, 0, false, false, false, false, true, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_magic"), *ATTACK_SOUND_LEVEL_L, *COLLISION_SOUND_ATTR_MAGIC, *ATTACK_REGION_MAGIC);
+        macros::ATTACK(fighter, 1, 0, Hash40::new("head"), 10.2, 88, 105, 0, 40, 5.3, 0.0, 0.0, 0.0, None, None, None, 1.0, 1.0, *ATTACK_SETOFF_KIND_OFF, *ATTACK_LR_CHECK_POS, false, 0, 0.0, 0, false, false, false, false, true, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_magic"), *ATTACK_SOUND_LEVEL_L, *COLLISION_SOUND_ATTR_MAGIC, *ATTACK_REGION_MAGIC);
+    }
+    sv_animcmd::wait(fighter.lua_state_agent, 2.0);
+    if macros::is_excute(fighter) {
+        AttackModule::clear(fighter.module_accessor, 1, false);
     }
     sv_animcmd::frame(fighter.lua_state_agent, 11.0);
     if macros::is_excute(fighter) {
@@ -1163,7 +1222,7 @@ unsafe extern "C" fn luma_sideb_shoot(fighter: &mut L2CAgentBase) {
 
 unsafe extern "C" fn starbits(fighter: &mut L2CAgentBase) {
     if macros::is_excute(fighter) {
-        macros::ATTACK(fighter, 0, 0, Hash40::new("top"), 2.6, 136, 104, 0, 40, 2.3, 0.0, 0.0, 0.0, Some(0.0), Some(0.0), Some(0.0), 0.8, 1.0, *ATTACK_SETOFF_KIND_OFF, *ATTACK_LR_CHECK_F, false, -0.5, 0.0, 0, true, false, false, false, false, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_magic"), *ATTACK_SOUND_LEVEL_M, *COLLISION_SOUND_ATTR_MAGIC, *ATTACK_REGION_OBJECT);
+        macros::ATTACK(fighter, 0, 0, Hash40::new("top"), 2.6, 136, 104, 0, 40, 2.3, 0.0, 0.0, 0.0, Some(0.0), Some(0.0), Some(0.0), 0.8, 1.0, *ATTACK_SETOFF_KIND_OFF, *ATTACK_LR_CHECK_F, false, 0, 0.0, 0, true, false, false, false, false, *COLLISION_SITUATION_MASK_GA, *COLLISION_CATEGORY_MASK_ALL, *COLLISION_PART_MASK_ALL, false, Hash40::new("collision_attr_magic"), *ATTACK_SOUND_LEVEL_M, *COLLISION_SOUND_ATTR_MAGIC, *ATTACK_REGION_OBJECT);
         macros::ATK_SET_SHIELD_SETOFF_MUL(fighter, 0, 0.8);
     }
 }

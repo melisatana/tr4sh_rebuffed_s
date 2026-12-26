@@ -2,35 +2,43 @@
 	"new-dir-files": {
 		"fighter/link/c00": [
 			"fighter/link/motion/body/c00/c01attacks3hi.nuanmb",
-			"fighter/link/motion/body/c00/c01attacks3lw.nuanmb"
+			"fighter/link/motion/body/c00/c01attacks3lw.nuanmb",
+			"fighter/link/motion/body/c00/c01attacks32.nuanmb"
 		],
 		"fighter/link/c01": [
 			"fighter/link/motion/body/c01/c01attacks3hi.nuanmb",
-			"fighter/link/motion/body/c01/c01attacks3lw.nuanmb"
+			"fighter/link/motion/body/c01/c01attacks3lw.nuanmb",
+			"fighter/link/motion/body/c01/c01attacks32.nuanmb"
 		],
 		"fighter/link/c02": [
 			"fighter/link/motion/body/c02/c01attacks3hi.nuanmb",
-			"fighter/link/motion/body/c02/c01attacks3lw.nuanmb"
+			"fighter/link/motion/body/c02/c01attacks3lw.nuanmb",
+			"fighter/link/motion/body/c02/c01attacks32.nuanmb"
 		],
 		"fighter/link/c03": [
 			"fighter/link/motion/body/c03/c01attacks3hi.nuanmb",
-			"fighter/link/motion/body/c03/c01attacks3lw.nuanmb"
+			"fighter/link/motion/body/c03/c01attacks3lw.nuanmb",
+			"fighter/link/motion/body/c03/c01attacks32.nuanmb"
 		],
 		"fighter/link/c04": [
 			"fighter/link/motion/body/c04/c01attacks3hi.nuanmb",
-			"fighter/link/motion/body/c04/c01attacks3lw.nuanmb"
+			"fighter/link/motion/body/c04/c01attacks3lw.nuanmb",
+			"fighter/link/motion/body/c04/c01attacks32.nuanmb"
 		],
 		"fighter/link/c05": [
 			"fighter/link/motion/body/c05/c01attacks3hi.nuanmb",
-			"fighter/link/motion/body/c05/c01attacks3lw.nuanmb"
+			"fighter/link/motion/body/c05/c01attacks3lw.nuanmb",
+			"fighter/link/motion/body/c05/c01attacks32.nuanmb"
 		],
 		"fighter/link/c06": [
 			"fighter/link/motion/body/c06/c01attacks3hi.nuanmb",
-			"fighter/link/motion/body/c06/c01attacks3lw.nuanmb"
+			"fighter/link/motion/body/c06/c01attacks3lw.nuanmb",
+			"fighter/link/motion/body/c06/c01attacks32.nuanmb"
 		],
 		"fighter/link/c07": [
 			"fighter/link/motion/body/c07/c01attacks3hi.nuanmb",
-			"fighter/link/motion/body/c07/c01attacks3lw.nuanmb"
+			"fighter/link/motion/body/c07/c01attacks3lw.nuanmb",
+			"fighter/link/motion/body/c07/c01attacks32.nuanmb"
 		],
 		"fighter/samus/c00": [
 			"fighter/samus/motion/body/c00/a05squatf.nuanmb",
@@ -59,6 +67,134 @@
 		"fighter/samus/c06": [
 			"fighter/samus/motion/body/c06/a05squatf.nuanmb",
 			"fighter/samus/motion/body/c06/a05squatb.nuanmb"
+		],
+		"fighter/kirby/c00": [
+			"fighter/kirby/motion/body/c00/demonc08attackstep1.nuanmb",
+			"fighter/kirby/motion/body/c00/dollyd02specialhi.nuanmb",
+			"fighter/kirby/motion/body/c00/nessc00attackdash.nuanmb",
+			"fighter/kirby/motion/body/c00/ryud01specials.nuanmb",
+			"fighter/kirby/motion/body/c00/ryud02specialhi.nuanmb"
+		],
+		"fighter/kirby/c01": [
+			"fighter/kirby/motion/body/c01/demonc08attackstep1.nuanmb",
+			"fighter/kirby/motion/body/c01/dollyd02specialhi.nuanmb",
+			"fighter/kirby/motion/body/c01/nessc00attackdash.nuanmb",
+			"fighter/kirby/motion/body/c01/ryud01specials.nuanmb",
+			"fighter/kirby/motion/body/c01/ryud02specialhi.nuanmb"
+		],
+		"fighter/kirby/c02": [
+			"fighter/kirby/motion/body/c02/demonc08attackstep1.nuanmb",
+			"fighter/kirby/motion/body/c02/dollyd02specialhi.nuanmb",
+			"fighter/kirby/motion/body/c02/nessc00attackdash.nuanmb",
+			"fighter/kirby/motion/body/c02/ryud01specials.nuanmb",
+			"fighter/kirby/motion/body/c02/ryud02specialhi.nuanmb"
+		],
+		"fighter/kirby/c03": [
+			"fighter/kirby/motion/body/c03/demonc08attackstep1.nuanmb",
+			"fighter/kirby/motion/body/c03/dollyd02specialhi.nuanmb",
+			"fighter/kirby/motion/body/c03/nessc00attackdash.nuanmb",
+			"fighter/kirby/motion/body/c03/ryud01specials.nuanmb",
+			"fighter/kirby/motion/body/c03/ryud02specialhi.nuanmb"
+		],
+		"fighter/kirby/c04": [
+			"fighter/kirby/motion/body/c04/demonc08attackstep1.nuanmb",
+			"fighter/kirby/motion/body/c04/dollyd02specialhi.nuanmb",
+			"fighter/kirby/motion/body/c04/nessc00attackdash.nuanmb",
+			"fighter/kirby/motion/body/c04/ryud01specials.nuanmb",
+			"fighter/kirby/motion/body/c04/ryud02specialhi.nuanmb"
+		],
+		"fighter/kirby/c05": [
+			"fighter/kirby/motion/body/c05/demonc08attackstep1.nuanmb",
+			"fighter/kirby/motion/body/c05/dollyd02specialhi.nuanmb",
+			"fighter/kirby/motion/body/c05/nessc00attackdash.nuanmb",
+			"fighter/kirby/motion/body/c05/ryud01specials.nuanmb",
+			"fighter/kirby/motion/body/c05/ryud02specialhi.nuanmb"
+		],
+		"fighter/kirby/c06": [
+			"fighter/kirby/motion/body/c06/demonc08attackstep1.nuanmb",
+			"fighter/kirby/motion/body/c06/dollyd02specialhi.nuanmb",
+			"fighter/kirby/motion/body/c06/nessc00attackdash.nuanmb",
+			"fighter/kirby/motion/body/c06/ryud01specials.nuanmb",
+			"fighter/kirby/motion/body/c06/ryud02specialhi.nuanmb"
+		],
+		"fighter/kirby/c07": [
+			"fighter/kirby/motion/body/c07/demonc08attackstep1.nuanmb",
+			"fighter/kirby/motion/body/c07/dollyd02specialhi.nuanmb",
+			"fighter/kirby/motion/body/c07/nessc00attackdash.nuanmb",
+			"fighter/kirby/motion/body/c07/ryud01specials.nuanmb",
+			"fighter/kirby/motion/body/c07/ryud02specialhi.nuanmb"
+		],
+		"fighter/peach/c00": [
+			"fighter/peach/motion/body/c00/d03specialairlw.nuanmb",
+			"fighter/peach/motion/body/c00/d03specialairlwend.nuanmb",
+			"fighter/peach/motion/body/c00/d03speciallwlanding.nuanmb"
+		],
+		"fighter/peach/c01": [
+			"fighter/peach/motion/body/c01/d03specialairlw.nuanmb",
+			"fighter/peach/motion/body/c01/d03specialairlwend.nuanmb",
+			"fighter/peach/motion/body/c01/d03speciallwlanding.nuanmb"
+		],
+		"fighter/peach/c02": [
+			"fighter/peach/motion/body/c02/d03specialairlw.nuanmb",
+			"fighter/peach/motion/body/c02/d03specialairlwend.nuanmb",
+			"fighter/peach/motion/body/c02/d03speciallwlanding.nuanmb"
+		],
+		"fighter/peach/c03": [
+			"fighter/peach/motion/body/c03/d03specialairlw.nuanmb",
+			"fighter/peach/motion/body/c03/d03specialairlwend.nuanmb",
+			"fighter/peach/motion/body/c03/d03speciallwlanding.nuanmb"
+		],
+		"fighter/peach/c04": [
+			"fighter/peach/motion/body/c04/d03specialairlw.nuanmb",
+			"fighter/peach/motion/body/c04/d03specialairlwend.nuanmb",
+			"fighter/peach/motion/body/c04/d03speciallwlanding.nuanmb"
+		],
+		"fighter/peach/c05": [
+			"fighter/peach/motion/body/c05/d03specialairlw.nuanmb",
+			"fighter/peach/motion/body/c05/d03specialairlwend.nuanmb",
+			"fighter/peach/motion/body/c05/d03speciallwlanding.nuanmb"
+		],
+		"fighter/peach/c06": [
+			"fighter/peach/motion/body/c06/d03specialairlw.nuanmb",
+			"fighter/peach/motion/body/c06/d03specialairlwend.nuanmb",
+			"fighter/peach/motion/body/c06/d03speciallwlanding.nuanmb"
+		],
+		"fighter/peach/c07": [
+			"fighter/peach/motion/body/c07/d03specialairlw.nuanmb",
+			"fighter/peach/motion/body/c07/d03specialairlwend.nuanmb",
+			"fighter/peach/motion/body/c07/d03speciallwlanding.nuanmb"
+		],
+		"fighter/daisy/c00": [
+			"fighter/daisy/motion/body/c00/d03specialairlw.nuanmb",
+			"fighter/daisy/motion/body/c00/d03speciallwlanding.nuanmb"
+		],
+		"fighter/daisy/c01": [
+			"fighter/daisy/motion/body/c01/d03specialairlw.nuanmb",
+			"fighter/daisy/motion/body/c01/d03speciallwlanding.nuanmb"
+		],
+		"fighter/daisy/c02": [
+			"fighter/daisy/motion/body/c02/d03specialairlw.nuanmb",
+			"fighter/daisy/motion/body/c02/d03speciallwlanding.nuanmb"
+		],
+		"fighter/daisy/c03": [
+			"fighter/daisy/motion/body/c03/d03specialairlw.nuanmb",
+			"fighter/daisy/motion/body/c03/d03speciallwlanding.nuanmb"
+		],
+		"fighter/daisy/c04": [
+			"fighter/daisy/motion/body/c04/d03specialairlw.nuanmb",
+			"fighter/daisy/motion/body/c04/d03speciallwlanding.nuanmb"
+		],
+		"fighter/daisy/c05": [
+			"fighter/daisy/motion/body/c05/d03specialairlw.nuanmb",
+			"fighter/daisy/motion/body/c05/d03speciallwlanding.nuanmb"
+		],
+		"fighter/daisy/c06": [
+			"fighter/daisy/motion/body/c06/d03specialairlw.nuanmb",
+			"fighter/daisy/motion/body/c06/d03speciallwlanding.nuanmb"
+		],
+		"fighter/daisy/c07": [
+			"fighter/daisy/motion/body/c07/d03specialairlw.nuanmb",
+			"fighter/daisy/motion/body/c07/d03speciallwlanding.nuanmb"
 		],
 		"fighter/samus/c07": [
 			"fighter/samus/motion/body/c07/a05squatf.nuanmb",
@@ -216,37 +352,101 @@
 			"fighter/lucas/motion/body/c07/c03attacks4hi.nuanmb",
 			"fighter/lucas/motion/body/c07/c03attacks4lw.nuanmb"
 		],
+		"fighter/sonic/c00": [
+			"fighter/sonic/motion/body/c00/d01specials1.nuanmb",
+			"fighter/sonic/motion/body/c00/d01specialairs1.nuanmb",
+			"fighter/sonic/motion/body/c00/d01specials1end.nuanmb",
+			"fighter/sonic/motion/body/c00/d01specialairs1end.nuanmb",
+			"fighter/sonic/motion/body/c00/d05specialcmd1.nuanmb"
+		],
+		"fighter/sonic/c01": [
+			"fighter/sonic/motion/body/c01/d01specials1.nuanmb",
+			"fighter/sonic/motion/body/c01/d01specialairs1.nuanmb",
+			"fighter/sonic/motion/body/c01/d01specials1end.nuanmb",
+			"fighter/sonic/motion/body/c01/d01specialairs1end.nuanmb",
+			"fighter/sonic/motion/body/c01/d05specialcmd1.nuanmb"
+		],
+		"fighter/sonic/c02": [
+			"fighter/sonic/motion/body/c02/d01specials1.nuanmb",
+			"fighter/sonic/motion/body/c02/d01specialairs1.nuanmb",
+			"fighter/sonic/motion/body/c02/d01specials1end.nuanmb",
+			"fighter/sonic/motion/body/c02/d01specialairs1end.nuanmb",
+			"fighter/sonic/motion/body/c02/d05specialcmd1.nuanmb"
+		],
+		"fighter/sonic/c03": [
+			"fighter/sonic/motion/body/c03/d01specials1.nuanmb",
+			"fighter/sonic/motion/body/c03/d01specialairs1.nuanmb",
+			"fighter/sonic/motion/body/c03/d01specials1end.nuanmb",
+			"fighter/sonic/motion/body/c03/d01specialairs1end.nuanmb",
+			"fighter/sonic/motion/body/c03/d05specialcmd1.nuanmb"
+		],
+		"fighter/sonic/c04": [
+			"fighter/sonic/motion/body/c04/d01specials1.nuanmb",
+			"fighter/sonic/motion/body/c04/d01specialairs1.nuanmb",
+			"fighter/sonic/motion/body/c04/d01specials1end.nuanmb",
+			"fighter/sonic/motion/body/c04/d01specialairs1end.nuanmb",
+			"fighter/sonic/motion/body/c04/d05specialcmd1.nuanmb"
+		],
+		"fighter/sonic/c05": [
+			"fighter/sonic/motion/body/c05/d01specials1.nuanmb",
+			"fighter/sonic/motion/body/c05/d01specialairs1.nuanmb",
+			"fighter/sonic/motion/body/c05/d01specials1end.nuanmb",
+			"fighter/sonic/motion/body/c05/d01specialairs1end.nuanmb",
+			"fighter/sonic/motion/body/c05/d05specialcmd1.nuanmb"
+		],
+		"fighter/sonic/c06": [
+			"fighter/sonic/motion/body/c06/d01specials1.nuanmb",
+			"fighter/sonic/motion/body/c06/d01specialairs1.nuanmb",
+			"fighter/sonic/motion/body/c06/d01specials1end.nuanmb",
+			"fighter/sonic/motion/body/c06/d01specialairs1end.nuanmb",
+			"fighter/sonic/motion/body/c06/d05specialcmd1.nuanmb"
+		],
+		"fighter/sonic/c07": [
+			"fighter/sonic/motion/body/c07/d01specials1.nuanmb",
+			"fighter/sonic/motion/body/c07/d01specialairs1.nuanmb",
+			"fighter/sonic/motion/body/c07/d01specials1end.nuanmb",
+			"fighter/sonic/motion/body/c07/d01specialairs1end.nuanmb",
+			"fighter/sonic/motion/body/c07/d05specialcmd1.nuanmb"
+		],
 		"fighter/lucario/c00": [
 			"fighter/lucario/motion/body/c00/c03attacks4hi.nuanmb",
-			"fighter/lucario/motion/body/c00/c03attacks4lw.nuanmb"
+			"fighter/lucario/motion/body/c00/c03attacks4lw.nuanmb",
+			"fighter/lucario/motion/body/c00/d01specialairsthrow.nuanmb"
 		],
 		"fighter/lucario/c01": [
 			"fighter/lucario/motion/body/c01/c03attacks4hi.nuanmb",
-			"fighter/lucario/motion/body/c01/c03attacks4lw.nuanmb"
+			"fighter/lucario/motion/body/c01/c03attacks4lw.nuanmb",
+			"fighter/lucario/motion/body/c01/d01specialairsthrow.nuanmb"
 		],
 		"fighter/lucario/c02": [
 			"fighter/lucario/motion/body/c02/c03attacks4hi.nuanmb",
-			"fighter/lucario/motion/body/c02/c03attacks4lw.nuanmb"
+			"fighter/lucario/motion/body/c02/c03attacks4lw.nuanmb",
+			"fighter/lucario/motion/body/c02/d01specialairsthrow.nuanmb"
 		],
 		"fighter/lucario/c03": [
 			"fighter/lucario/motion/body/c03/c03attacks4hi.nuanmb",
-			"fighter/lucario/motion/body/c03/c03attacks4lw.nuanmb"
+			"fighter/lucario/motion/body/c03/c03attacks4lw.nuanmb",
+			"fighter/lucario/motion/body/c03/d01specialairsthrow.nuanmb"
 		],
 		"fighter/lucario/c04": [
 			"fighter/lucario/motion/body/c04/c03attacks4hi.nuanmb",
-			"fighter/lucario/motion/body/c04/c03attacks4lw.nuanmb"
+			"fighter/lucario/motion/body/c04/c03attacks4lw.nuanmb",
+			"fighter/lucario/motion/body/c04/d01specialairsthrow.nuanmb"
 		],
 		"fighter/lucario/c05": [
 			"fighter/lucario/motion/body/c05/c03attacks4hi.nuanmb",
-			"fighter/lucario/motion/body/c05/c03attacks4lw.nuanmb"
+			"fighter/lucario/motion/body/c05/c03attacks4lw.nuanmb",
+			"fighter/lucario/motion/body/c05/d01specialairsthrow.nuanmb"
 		],
 		"fighter/lucario/c06": [
 			"fighter/lucario/motion/body/c06/c03attacks4hi.nuanmb",
-			"fighter/lucario/motion/body/c06/c03attacks4lw.nuanmb"
+			"fighter/lucario/motion/body/c06/c03attacks4lw.nuanmb",
+			"fighter/lucario/motion/body/c06/d01specialairsthrow.nuanmb"
 		],
 		"fighter/lucario/c07": [
 			"fighter/lucario/motion/body/c07/c03attacks4hi.nuanmb",
-			"fighter/lucario/motion/body/c07/c03attacks4lw.nuanmb"
+			"fighter/lucario/motion/body/c07/c03attacks4lw.nuanmb",
+			"fighter/lucario/motion/body/c07/d01specialairsthrow.nuanmb"
 		],
 		"fighter/pikmin/c00": [
 			"fighter/pikmin/motion/body/c00/c01attacks3hi.nuanmb",
@@ -319,6 +519,44 @@
 			"fighter/diddy/motion/body/c07/c00attack100.nuanmb",
 			"fighter/diddy/motion/body/c07/c00attack100start.nuanmb",
 			"fighter/diddy/motion/body/c07/c00attackend.nuanmb"
+		],
+		"fighter/palutena/cmn": [
+            "effect/fighter/palutena/transplant/sonic/ef_sonic.eff"
+        ],
+		"fighter/ken/cmn": [
+			"effect/fighter/ken/transplant/ryu/ef_ryu.eff"
+		],
+		"fighter/palutena/c00":  [
+			"fighter/palutena/motion/body/c00/d02specialhi.nuanmb",
+			"fighter/palutena/motion/body/c00/d02specialairhi.nuanmb"
+		],
+		"fighter/palutena/c01":  [
+			"fighter/palutena/motion/body/c01/d02specialhi.nuanmb",
+			"fighter/palutena/motion/body/c01/d02specialairhi.nuanmb"
+		],
+		"fighter/palutena/c02":  [
+			"fighter/palutena/motion/body/c02/d02specialhi.nuanmb",
+			"fighter/palutena/motion/body/c02/d02specialairhi.nuanmb"
+		],
+		"fighter/palutena/c03":  [
+			"fighter/palutena/motion/body/c03/d02specialhi.nuanmb",
+			"fighter/palutena/motion/body/c03/d02specialairhi.nuanmb"
+		],
+		"fighter/palutena/c04":  [
+			"fighter/palutena/motion/body/c04/d02specialhi.nuanmb",
+			"fighter/palutena/motion/body/c04/d02specialairhi.nuanmb"
+		],
+		"fighter/palutena/c05":  [
+			"fighter/palutena/motion/body/c05/d02specialhi.nuanmb",
+			"fighter/palutena/motion/body/c05/d02specialairhi.nuanmb"
+		],
+		"fighter/palutena/c06":  [
+			"fighter/palutena/motion/body/c06/d02specialhi.nuanmb",
+			"fighter/palutena/motion/body/c06/d02specialairhi.nuanmb"
+		],
+		"fighter/palutena/c07":  [
+			"fighter/palutena/motion/body/c07/d02specialhi.nuanmb",
+			"fighter/palutena/motion/body/c07/d02specialairhi.nuanmb"
 		],
 		"fighter/shulk/c00": [
 			"fighter/shulk/motion/body/c00/c01attacks3hi.nuanmb",

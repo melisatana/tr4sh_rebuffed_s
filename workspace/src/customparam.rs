@@ -566,7 +566,30 @@ pub unsafe fn get_param_float_replace(module_accessor: u64, param_type: u64, par
 				}
 			}
 		}
-
+		if fighter_kind == *WEAPON_KIND_JACK_FIRE {
+			if param_type == hash40("param_fire") {
+				if param_hash == hash40("angle") {
+					if WorkModule::is_flag(owner_module_accessor, crate::jack::FIGHTER_JACK_INSTANCE_WORK_ID_FLAG_DOWN_ANGLE) {
+						return -40.0;
+					}
+					if WorkModule::is_flag(owner_module_accessor, crate::jack::FIGHTER_JACK_INSTANCE_WORK_ID_FLAG_UP_ANGLE) {
+						return 16.0;
+					}
+				}
+			}
+		}
+		if fighter_kind == *WEAPON_KIND_JACK_FIRE2 {
+			if param_type == hash40("param_fire2") {
+				if param_hash == hash40("angle") {
+					if WorkModule::is_flag(owner_module_accessor, crate::jack::WEAPON_JACK_DOYLE_INSTANCE_WORK_ID_FLAG_DOWN_ANGLE) {
+						return -35.0;
+					}
+					if WorkModule::is_flag(owner_module_accessor, crate::jack::WEAPON_JACK_DOYLE_INSTANCE_WORK_ID_FLAG_UP_ANGLE) {
+						return 13.0;
+					}
+				}
+			}
+		}
 		
 	}
 	
@@ -662,7 +685,7 @@ pub unsafe fn get_param_int_replace(module_accessor: u64, param_type: u64, param
 			if param_type == hash40("param_shinkuhadoken") {
 				if param_hash == hash40("life") {
 					if crate::ryu::DAN_MODE[entry_id] {
-                        return 25;
+                        return 60;
                     }
 				}
 				
@@ -672,32 +695,32 @@ pub unsafe fn get_param_int_replace(module_accessor: u64, param_type: u64, param
 			if param_type == hash40("param_hadoken") {
 				if param_hash == hash40("life_w") {
 					if crate::ryu::DAN_MODE[entry_id] {
-                        return 20;
+                        return 25;
                     }
 				}
 				if param_hash == hash40("life_m") {
 					if crate::ryu::DAN_MODE[entry_id] {
-                        return 17;
+                        return 22;
                     }
 				}
 				if param_hash == hash40("life_s") {
 					if crate::ryu::DAN_MODE[entry_id] {
-                        return 13;
+                        return 19;
                     }
 				}
 				if param_hash == hash40("life_w_sp") {
 					if crate::ryu::DAN_MODE[entry_id] {
-                        return 19;
+                        return 23;
                     }
 				}
 				if param_hash == hash40("life_m_sp") {
 					if crate::ryu::DAN_MODE[entry_id] {
-                        return 15;
+                        return 20;
                     }
 				}
 				if param_hash == hash40("life_s_sp") {
 					if crate::ryu::DAN_MODE[entry_id] {
-                        return 11;
+                        return 17;
                     }
 				}
 			}
